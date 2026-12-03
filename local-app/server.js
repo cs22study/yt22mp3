@@ -128,21 +128,40 @@ function createApp(options = {}) {
     }
     const script = [
       'Add-Type -AssemblyName System.Windows.Forms;',
+      '$owner = New-Object System.Windows.Forms.Form;',
+      '$owner.TopMost = $true;',
+      '$owner.ShowInTaskbar = $false;',
+      '$owner.WindowState = [System.Windows.Forms.FormWindowState]::Minimized;',
       '$dlg = New-Object System.Windows.Forms.FolderBrowserDialog;',
       '$dlg.Description = "請選擇 yt22mp3 預設下載資料夾";',
       '$dlg.ShowNewFolderButton = $true;',
       'if ($env:YT22_INIT_DIR -and (Test-Path $env:YT22_INIT_DIR)) { $dlg.SelectedPath = $env:YT22_INIT_DIR }',
-      'if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $dlg.SelectedPath }'
+      'if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $dlg.SelectedPath }',
+      '$owner.Dispose();'
     ].join(' ');
-    const res = await runProcess(
-      'powershell.exe',
-      ['-NoProfile', '-Sta', '-Command', script],
-      {
-        timeoutMs: 120000,
-        env: { ...process.env, YT22_INIT_DIR: initialDir || '' }
-      }
-    );
-    return (res.stdout || '').trim();
+    return new Promise((resolve, reject) => {
+      const child = spawn(
+        'powershell.exe',
+        ['-NoProfile', '-Sta', '-Command', script],
+        {
+          shell: false,
+          windowsHide: false,
+          env: { ...process.env, YT22_INIT_DIR: initialDir || '' }
+        }
+      );
+      let stdout = '';
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          child.kill('SIGTERM');
+          reject(new Error('資料夾選擇視窗逾時'));
+        }
+      }, 120000);
+      child.stdout.on('data', (c) => { stdout += c.toString('utf8'); });
+      child.on('error', (err) => { clearTimeout(timer); if (!settled) { settled = true; reject(err); } });
+      child.on('close', () => { clearTimeout(timer); if (!settled) { settled = true; resolve(stdout.trim()); } });
+    });
   }
 
   const pickFolderImpl = options.folderPicker || defaultPickWindowsFolder;
@@ -150,26 +169,16 @@ function createApp(options = {}) {
     if (process.platform !== 'win32') {
       throw new Error('開啟檔案總管/本機播放器僅支援 Windows 系統');
     }
-    if (action === 'reveal') {
-      const child = spawn('explorer.exe', [`/select,${filePath}`], {
-        shell: false,
-        detached: true,
-        stdio: 'ignore'
-      });
-      child.unref();
-      return;
+    if (typeof filePath !== 'string' || filePath.includes('"')) {
+      throw new Error('檔案路徑包含不安全字元');
     }
-    const child = spawn(
-      'powershell.exe',
-      ['-NoProfile', '-Command', 'Start-Process -LiteralPath $env:TARGET_MEDIA_FILE'],
-      {
-        shell: false,
-        windowsHide: true,
-        detached: true,
-        stdio: 'ignore',
-        env: { ...process.env, TARGET_MEDIA_FILE: filePath }
-      }
-    );
+    const arg = action === 'reveal' ? `/select,"${filePath}"` : `"${filePath}"`;
+    const child = spawn('explorer.exe', [arg], {
+      shell: false,
+      windowsVerbatimArguments: true,
+      detached: true,
+      stdio: 'ignore'
+    });
     child.unref();
   });
 
@@ -231,6 +240,7 @@ function createApp(options = {}) {
       video: job.video,
       record: job.record,
       error: job.error,
+      convertingStartedAt: job.convertingStartedAt || null,
       createdAt: job.createdAt,
       updatedAt: job.updatedAt
     };
@@ -334,6 +344,13 @@ function createApp(options = {}) {
 
       if (req.method === 'GET' && pathname === '/api/settings') {
         sendJson(res, 200, { ok: true, downloadSettings: storage.getDownloadSettings() });
+        return;
+      }
+
+      if (req.method === 'GET' && pathname === '/api/fs/browse') {
+        const targetDir = reqUrl.searchParams.get('dir') || '';
+        const browse = storage.browseDirectories(targetDir);
+        sendJson(res, 200, { ok: true, browse });
         return;
       }
 
@@ -544,6 +561,9 @@ function createApp(options = {}) {
           onProgress: (p) => {
             if (job.cancelled) return;
             job.phase = p.phase;
+            if (p.phase === 'converting' && !job.convertingStartedAt) {
+              job.convertingStartedAt = Date.now();
+            }
             job.percent = p.percent;
             job.speed = p.speed;
             job.eta = p.eta;

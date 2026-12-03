@@ -359,6 +359,20 @@ test('Custom download folder, category prefixing, custom filename, Range playbac
     assert.equal(shellCalls[0].action, 'reveal');
     assert.equal(shellCalls[1].action, 'open');
 
+    // Browse folders API lists subdirectories safely
+    const browseRes = await httpRequest(info.port, 'GET', `/api/fs/browse?dir=${encodeURIComponent(tmpDir)}`, {
+      'X-YT22-Token': info.token
+    });
+    assert.equal(browseRes.status, 200);
+    assert.equal(browseRes.json.browse.folders.some((f) => f.name === 'MyMusicLibrary'), true);
+
+    // listRecords reports fileExists accurately
+    const logsOk = await httpRequest(info.port, 'GET', '/api/logs', { 'X-YT22-Token': info.token });
+    assert.equal(logsOk.json.items[0].fileExists, true);
+    fs.unlinkSync(dlRes.json.record.filePath);
+    const logsMissing = await httpRequest(info.port, 'GET', '/api/logs', { 'X-YT22-Token': info.token });
+    assert.equal(logsMissing.json.items[0].fileExists, false);
+
     // Reset download dir back to default
     const resetRes = await httpRequest(info.port, 'POST', '/api/settings/download-dir', {
       'X-YT22-Token': info.token

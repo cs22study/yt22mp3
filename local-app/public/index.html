@@ -167,6 +167,22 @@
     .table-wrap { overflow-x: auto; }
     .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
     .hint-code { background: #0b1020; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-family: Consolas, monospace; font-size: 0.82rem; color: #cbd5e1; overflow-x: auto; }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 8, 18, 0.78); z-index: 999;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.visible { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 680px; max-height: 82vh; overflow: hidden; display: flex; flex-direction: column;
+      background: #131a2e; border: 2px solid var(--accent); border-radius: 16px; padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .modal-list { overflow-y: auto; flex: 1 1 auto; margin: 10px 0; border: 1px solid var(--border); border-radius: 10px; background: #0b1020; padding: 8px; }
+    .dir-item {
+      display: flex; align-items: center; justify-content: space-between; width: 100%; text-align: left;
+      padding: 8px 10px; border-radius: 8px; background: transparent; color: var(--text); font-weight: 600;
+    }
+    .dir-item:hover { background: var(--panel-alt); }
   </style>
 </head>
 <body>
@@ -347,6 +363,25 @@
         </table>
       </div>
     </section>
+  </div>
+
+  <div id="folderModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="row" style="justify-content:space-between;">
+        <h3 style="margin:0;">選擇本機下載資料夾</h3>
+        <button id="closeModalBtn" class="btn-secondary btn-sm" type="button">關閉</button>
+      </div>
+      <div id="modalShortcuts" class="cat-pills" style="margin-top:10px;"></div>
+      <div class="row" style="margin-top:10px;">
+        <button id="modalUpBtn" class="btn-secondary btn-sm" type="button">⬆ 上一層</button>
+        <span id="modalCurrentPath" style="font-family:Consolas,monospace; font-size:0.84rem; color:#7dd3fc; word-break:break-all;"></span>
+      </div>
+      <div id="modalFolderList" class="modal-list"></div>
+      <div class="row" style="justify-content:space-between;">
+        <button id="modalNativeBtn" class="btn-secondary btn-sm" type="button">改用 Windows 原生視窗</button>
+        <button id="modalConfirmBtn" class="btn-step2" type="button">✓ 選擇此資料夾並套用</button>
+      </div>
+    </div>
   </div>
 
   <script src="/shared/validation.js"></script>
@@ -531,9 +566,17 @@
       function renderJobProgress(job) {
         progressBox.classList.add('visible');
         var pct = Number(job.percent || 0);
+        var msg = job.message || '處理中...';
+        if (job.phase === 'converting' && job.convertingStartedAt) {
+          var elapsedSec = Math.max(0, Math.floor((Date.now() - job.convertingStartedAt) / 1000));
+          var mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+          var ss = String(elapsedSec % 60).padStart(2, '0');
+          pct = Math.min(99.5, 96 + (elapsedSec / 180) * 3.5);
+          msg = 'FFmpeg 正在轉檔音訊/影片（長片約需 1–3 分鐘，已耗時 ' + mm + ':' + ss + '）...';
+        }
         progressFill.style.width = pct + '%';
         progressPercent.textContent = pct.toFixed(1).replace(/\.0$/, '') + '%';
-        progressPhase.textContent = job.message || '處理中...';
+        progressPhase.textContent = msg;
         progressFileHint.textContent = '目標檔名：' + (job.filename || '');
         var statsParts = [];
         if (job.speed) statsParts.push('速度 ' + job.speed);
@@ -548,8 +591,20 @@
         var mediaUrl = '/api/file/' + encodeURIComponent(record.recordId) + '?inline=1&token=' + encodeURIComponent(state.token);
         var el = document.createElement(record.format === 'mp3' ? 'audio' : 'video');
         el.controls = true;
+        el.preload = 'metadata';
         el.autoplay = true;
-        el.src = mediaUrl;
+        var source = document.createElement('source');
+        source.src = mediaUrl;
+        source.type = record.format === 'mp3' ? 'audio/mpeg' : 'video/mp4';
+        el.appendChild(source);
+        el.addEventListener('error', function () {
+          var errP = document.createElement('div');
+          errP.style.color = '#fca5a5';
+          errP.style.fontSize = '0.86rem';
+          errP.style.marginTop = '8px';
+          errP.textContent = '無法載入影音串流（本機檔案可能已被手動移動或刪除）。';
+          playerHost.appendChild(errP);
+        });
         playerHost.appendChild(el);
         playerDrawer.classList.add('visible');
       }
@@ -605,35 +660,43 @@
           tdAct.className = 'actions-cell';
 
           if (!item.isDeleted) {
-            var playBtn = document.createElement('button');
-            playBtn.type = 'button';
-            playBtn.className = 'btn-step2 btn-sm';
-            playBtn.textContent = '▶ 播放';
-            playBtn.addEventListener('click', function () { openInlinePlayer(item); });
+            if (item.fileExists !== false) {
+              var playBtn = document.createElement('button');
+              playBtn.type = 'button';
+              playBtn.className = 'btn-step2 btn-sm';
+              playBtn.textContent = '▶ 播放';
+              playBtn.addEventListener('click', function () { openInlinePlayer(item); });
 
-            var dirBtn = document.createElement('button');
-            dirBtn.type = 'button';
-            dirBtn.className = 'btn-step1 btn-sm';
-            dirBtn.textContent = '📂 開資料夾';
-            dirBtn.addEventListener('click', function () { revealInExplorer(item.recordId); });
+              var dirBtn = document.createElement('button');
+              dirBtn.type = 'button';
+              dirBtn.className = 'btn-step1 btn-sm';
+              dirBtn.textContent = '📂 開資料夾';
+              dirBtn.addEventListener('click', function () { revealInExplorer(item.recordId); });
 
-            var dlLink = document.createElement('button');
-            dlLink.type = 'button';
-            dlLink.className = 'btn-secondary btn-sm';
-            dlLink.textContent = '另存';
-            dlLink.addEventListener('click', function () {
-              window.location.href = '/api/file/' + encodeURIComponent(item.recordId) + '?token=' + encodeURIComponent(state.token);
-            });
+              var dlLink = document.createElement('button');
+              dlLink.type = 'button';
+              dlLink.className = 'btn-secondary btn-sm';
+              dlLink.textContent = '另存';
+              dlLink.addEventListener('click', function () {
+                window.location.href = '/api/file/' + encodeURIComponent(item.recordId) + '?token=' + encodeURIComponent(state.token);
+              });
+
+              tdAct.appendChild(playBtn);
+              tdAct.appendChild(dirBtn);
+              tdAct.appendChild(dlLink);
+            } else {
+              var missingTag = document.createElement('span');
+              missingTag.className = 'pill warn';
+              missingTag.style.fontSize = '0.75rem';
+              missingTag.textContent = '本機檔案已移走';
+              tdAct.appendChild(missingTag);
+            }
 
             var delBtn = document.createElement('button');
             delBtn.type = 'button';
             delBtn.className = 'btn-danger btn-sm';
             delBtn.textContent = '軟刪除';
             delBtn.addEventListener('click', function () { handleSoftDelete(item.recordId); });
-
-            tdAct.appendChild(playBtn);
-            tdAct.appendChild(dirBtn);
-            tdAct.appendChild(dlLink);
             tdAct.appendChild(delBtn);
           } else {
             var resBtn = document.createElement('button');
@@ -770,9 +833,84 @@
         }
       }
 
-      document.getElementById('pickFolderBtn').addEventListener('click', async function () {
+      var folderModal = document.getElementById('folderModal');
+      var modalCurrentPath = document.getElementById('modalCurrentPath');
+      var modalFolderList = document.getElementById('modalFolderList');
+      var modalShortcuts = document.getElementById('modalShortcuts');
+      var modalBrowseState = { currentDir: '', parentDir: '' };
+
+      async function openFolderBrowser(dirPath) {
         try {
-          showBanner('info', '正在開啟 Windows 資料夾選擇視窗...');
+          var url = '/api/fs/browse' + (dirPath ? ('?dir=' + encodeURIComponent(dirPath)) : '');
+          var data = await apiFetch(url);
+          var b = data.browse;
+          modalBrowseState.currentDir = b.currentDir;
+          modalBrowseState.parentDir = b.parentDir;
+          modalCurrentPath.textContent = b.currentDir;
+
+          modalShortcuts.textContent = '';
+          b.shortcuts.forEach(function (sc) {
+            var sBtn = document.createElement('button');
+            sBtn.type = 'button';
+            sBtn.className = 'cat-pill';
+            sBtn.textContent = sc.name;
+            sBtn.addEventListener('click', function () { openFolderBrowser(sc.path); });
+            modalShortcuts.appendChild(sBtn);
+          });
+
+          modalFolderList.textContent = '';
+          if (b.folders.length === 0) {
+            var empty = document.createElement('div');
+            empty.style.color = 'var(--muted)';
+            empty.style.padding = '12px';
+            empty.textContent = '此目錄下沒有子資料夾';
+            modalFolderList.appendChild(empty);
+          } else {
+            b.folders.forEach(function (f) {
+              var rowBtn = document.createElement('button');
+              rowBtn.type = 'button';
+              rowBtn.className = 'dir-item';
+              rowBtn.textContent = '📁 ' + f.name;
+              rowBtn.addEventListener('click', function () { openFolderBrowser(f.path); });
+              modalFolderList.appendChild(rowBtn);
+            });
+          }
+
+          folderModal.classList.add('visible');
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      }
+
+      document.getElementById('pickFolderBtn').addEventListener('click', function () {
+        openFolderBrowser(downloadDirInput.value.trim());
+      });
+      document.getElementById('closeModalBtn').addEventListener('click', function () {
+        folderModal.classList.remove('visible');
+      });
+      document.getElementById('modalUpBtn').addEventListener('click', function () {
+        if (modalBrowseState.parentDir) openFolderBrowser(modalBrowseState.parentDir);
+      });
+      document.getElementById('modalConfirmBtn').addEventListener('click', async function () {
+        try {
+          var data = await apiFetch('/api/settings/download-dir', {
+            method: 'POST',
+            body: JSON.stringify({
+              downloadDir: modalBrowseState.currentDir,
+              remember: rememberDirCheckbox.checked
+            })
+          });
+          downloadDirInput.value = data.downloadSettings.currentDownloadsDir;
+          folderModal.classList.remove('visible');
+          showBanner('ok', '已設定下載資料夾：' + data.downloadSettings.currentDownloadsDir);
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      });
+      document.getElementById('modalNativeBtn').addEventListener('click', async function () {
+        folderModal.classList.remove('visible');
+        try {
+          showBanner('info', '正在開啟 Windows 原生資料夾選擇視窗...');
           var data = await apiFetch('/api/settings/pick-folder', {
             method: 'POST',
             body: JSON.stringify({ remember: rememberDirCheckbox.checked })

@@ -1,6 +1,7 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const {
@@ -290,9 +291,73 @@ class LocalStorage {
       .reverse()
       .map((r) => ({
         ...r,
+        fileExists: Boolean(this.resolveExistingRecordFile(r)),
         createdAt: formatTaipeiDateTime(r.createdAt),
         deletedAt: r.deletedAt ? formatTaipeiDateTime(r.deletedAt) : ''
       }));
+  }
+
+  /**
+   * Safely browse local drives and subdirectories for the in-app folder picker modal.
+   */
+  browseDirectories(rawDir) {
+    const home = os.homedir();
+    const shortcuts = [
+      { name: '預設下載區 (APP downloads)', path: this.defaultDownloadsDir },
+      { name: 'Windows 下載 (Downloads)', path: path.join(home, 'Downloads') },
+      { name: '音樂 (Music)', path: path.join(home, 'Music') },
+      { name: '影片 (Videos)', path: path.join(home, 'Videos') },
+      { name: '桌面 (Desktop)', path: path.join(home, 'Desktop') }
+    ].filter((s) => fs.existsSync(s.path));
+
+    if (process.platform === 'win32') {
+      for (const letter of 'CDEFGHIJKLMNOPQRSTUVWXYZ') {
+        const drive = `${letter}:\\`;
+        if (fs.existsSync(drive)) {
+          shortcuts.push({ name: `本機磁碟 (${letter}:)`, path: drive });
+        }
+      }
+    }
+
+    const currentDir = rawDir && String(rawDir).trim()
+      ? path.resolve(String(rawDir).trim())
+      : this.downloadsDir;
+
+    if (!fs.existsSync(currentDir) || !fs.statSync(currentDir).isDirectory()) {
+      return {
+        currentDir: this.downloadsDir,
+        parentDir: path.dirname(this.downloadsDir),
+        shortcuts,
+        folders: []
+      };
+    }
+
+    const parsed = path.parse(currentDir);
+    const parentDir = currentDir === parsed.root ? '' : path.dirname(currentDir);
+    const hiddenOrSystem = new Set([
+      '$recycle.bin', 'system volume information', 'windows',
+      'program files', 'program files (x86)', 'programdata', 'recovery'
+    ]);
+
+    let entries = [];
+    try {
+      entries = fs.readdirSync(currentDir, { withFileTypes: true });
+    } catch (_e) {
+      entries = [];
+    }
+
+    const folders = entries
+      .filter((e) => e.isDirectory())
+      .filter((e) => !e.name.startsWith('.') && !hiddenOrSystem.has(e.name.toLowerCase()))
+      .map((e) => ({ name: e.name, path: path.join(currentDir, e.name) }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+
+    return {
+      currentDir,
+      parentDir,
+      shortcuts,
+      folders
+    };
   }
 
   getRecordById(recordId) {

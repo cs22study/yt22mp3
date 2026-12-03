@@ -124,6 +124,22 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); }
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 8, 18, 0.78); z-index: 999;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.visible { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 680px; max-height: 82vh; overflow: hidden; display: flex; flex-direction: column;
+      background: #131a2e; border: 2px solid var(--accent); border-radius: 16px; padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .modal-list { overflow-y: auto; flex: 1 1 auto; margin: 10px 0; border: 1px solid var(--border); border-radius: 10px; background: #0b1020; padding: 8px; }
+    .dir-item {
+      display: flex; align-items: center; width: 100%; text-align: left;
+      padding: 8px 10px; border-radius: 8px; background: transparent; color: var(--text); font-weight: 600;
+    }
+    .dir-item:hover { background: var(--panel-alt); }
   </style>
 </head>
 <body>
@@ -351,6 +367,25 @@
     </main>
   </div>
 
+  <div id="folderModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="row" style="justify-content:space-between;">
+        <h3 style="margin:0;">選擇本機下載資料夾</h3>
+        <button id="closeModalBtn" class="btn-secondary btn-sm" type="button">關閉</button>
+      </div>
+      <div id="modalShortcuts" class="cat-pills" style="margin-top:10px;"></div>
+      <div class="row" style="margin-top:10px;">
+        <button id="modalUpBtn" class="btn-secondary btn-sm" type="button">⬆ 上一層</button>
+        <span id="modalCurrentPath" style="font-family:Consolas,monospace; font-size:0.84rem; color:#7dd3fc; word-break:break-all;"></span>
+      </div>
+      <div id="modalFolderList" class="modal-list"></div>
+      <div class="row" style="justify-content:space-between;">
+        <button id="modalNativeBtn" class="btn-secondary btn-sm" type="button">改用 Windows 原生視窗</button>
+        <button id="modalConfirmBtn" class="btn-success" type="button">✓ 選擇此資料夾並套用</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     (function () {
       'use strict';
@@ -464,9 +499,17 @@
       function renderProgress(job) {
         progressBox.classList.add('visible');
         var pct = Number(job.percent || 0);
+        var msg = job.message || '處理中...';
+        if (job.phase === 'converting' && job.convertingStartedAt) {
+          var elapsedSec = Math.max(0, Math.floor((Date.now() - job.convertingStartedAt) / 1000));
+          var mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+          var ss = String(elapsedSec % 60).padStart(2, '0');
+          pct = Math.min(99.5, 96 + (elapsedSec / 180) * 3.5);
+          msg = 'FFmpeg 正在轉檔音訊/影片（長片約需 1–3 分鐘，已耗時 ' + mm + ':' + ss + '）...';
+        }
         progressFill.style.width = pct + '%';
         progressPercent.textContent = pct.toFixed(1).replace(/\.0$/, '') + '%';
-        progressPhase.textContent = job.message || '處理中...';
+        progressPhase.textContent = msg;
         progressFileHint.textContent = '目標檔名：' + (job.filename || '');
         var statsParts = [];
         if (job.speed) statsParts.push('速度 ' + job.speed);
@@ -650,6 +693,7 @@
           });
           var data = await resp.json();
           if (!resp.ok || !data.ok) throw new Error(data.error || '執行失敗');
+          showMsg(mainBanner, 'ok', endpoint === 'reveal' ? '已為您開啟檔案所在資料夾。' : '已啟動本機播放器開啟檔案。');
         } catch (err) {
           showMsg(mainBanner, 'error', err.message);
         }
@@ -711,11 +755,95 @@
         testLocalConnection(true);
       });
 
-      document.getElementById('pickFolderBtn').addEventListener('click', async function () {
+      var folderModal = document.getElementById('folderModal');
+      var modalCurrentPath = document.getElementById('modalCurrentPath');
+      var modalFolderList = document.getElementById('modalFolderList');
+      var modalShortcuts = document.getElementById('modalShortcuts');
+      var modalBrowseState = { currentDir: '', parentDir: '' };
+
+      async function openFolderBrowser(dirPath) {
         var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
         var token = document.getElementById('localTokenInput').value.trim();
         try {
-          showMsg(mainBanner, 'info', '正在開啟 Windows 資料夾選擇視窗...');
+          var url = baseUrl + '/api/fs/browse' + (dirPath ? ('?dir=' + encodeURIComponent(dirPath)) : '');
+          var resp = await fetch(url, { headers: { 'X-YT22-Token': token } });
+          var data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || '讀取目錄失敗');
+          var b = data.browse;
+          modalBrowseState.currentDir = b.currentDir;
+          modalBrowseState.parentDir = b.parentDir;
+          modalCurrentPath.textContent = b.currentDir;
+
+          modalShortcuts.textContent = '';
+          b.shortcuts.forEach(function (sc) {
+            var sBtn = document.createElement('button');
+            sBtn.type = 'button';
+            sBtn.className = 'cat-pill';
+            sBtn.textContent = sc.name;
+            sBtn.addEventListener('click', function () { openFolderBrowser(sc.path); });
+            modalShortcuts.appendChild(sBtn);
+          });
+
+          modalFolderList.textContent = '';
+          if (b.folders.length === 0) {
+            var empty = document.createElement('div');
+            empty.style.color = 'var(--muted)';
+            empty.style.padding = '12px';
+            empty.textContent = '此目錄下沒有子資料夾';
+            modalFolderList.appendChild(empty);
+          } else {
+            b.folders.forEach(function (f) {
+              var rowBtn = document.createElement('button');
+              rowBtn.type = 'button';
+              rowBtn.className = 'dir-item';
+              rowBtn.textContent = '📁 ' + f.name;
+              rowBtn.addEventListener('click', function () { openFolderBrowser(f.path); });
+              modalFolderList.appendChild(rowBtn);
+            });
+          }
+
+          folderModal.classList.add('visible');
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      }
+
+      document.getElementById('pickFolderBtn').addEventListener('click', function () {
+        openFolderBrowser(document.getElementById('localDownloadDirInput').value.trim());
+      });
+      document.getElementById('closeModalBtn').addEventListener('click', function () {
+        folderModal.classList.remove('visible');
+      });
+      document.getElementById('modalUpBtn').addEventListener('click', function () {
+        if (modalBrowseState.parentDir) openFolderBrowser(modalBrowseState.parentDir);
+      });
+      document.getElementById('modalConfirmBtn').addEventListener('click', async function () {
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        try {
+          var resp = await fetch(baseUrl + '/api/settings/download-dir', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-YT22-Token': token },
+            body: JSON.stringify({
+              downloadDir: modalBrowseState.currentDir,
+              remember: document.getElementById('rememberDirCheck').checked
+            })
+          });
+          var data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || '設定失敗');
+          document.getElementById('localDownloadDirInput').value = data.downloadSettings.currentDownloadsDir;
+          folderModal.classList.remove('visible');
+          showMsg(mainBanner, 'ok', '已設定本機下載資料夾：' + data.downloadSettings.currentDownloadsDir);
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+      document.getElementById('modalNativeBtn').addEventListener('click', async function () {
+        folderModal.classList.remove('visible');
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        try {
+          showMsg(mainBanner, 'info', '正在開啟 Windows 原生資料夾選擇視窗...');
           var resp = await fetch(baseUrl + '/api/settings/pick-folder', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-YT22-Token': token },
