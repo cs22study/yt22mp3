@@ -65,7 +65,15 @@ function createGasSandbox(overrides = {}) {
       base64Decode: (b64) => Buffer.from(String(b64), 'base64'),
       newBlob: (bytes, mimeType, name) => ({ bytes, mimeType, name, getName: () => name }),
       getUuid: () => `uuid-${++uuidCounter}`,
-      formatDate: () => '20261203_090000'
+      formatDate: (d, _tz, fmt) => {
+        const dt = d instanceof Date ? d : new Date(d);
+        const t = new Date(dt.getTime() + 8 * 60 * 60 * 1000);
+        const p = (n) => (n < 10 ? '0' : '') + n;
+        if (fmt === 'yyyyMMdd_HHmmss') {
+          return `${t.getUTCFullYear()}${p(t.getUTCMonth() + 1)}${p(t.getUTCDate())}_${p(t.getUTCHours())}${p(t.getUTCMinutes())}${p(t.getUTCSeconds())}`;
+        }
+        return `${t.getUTCFullYear()}-${p(t.getUTCMonth() + 1)}-${p(t.getUTCDate())} ${p(t.getUTCHours())}:${p(t.getUTCMinutes())}:${p(t.getUTCSeconds())}`;
+      }
     },
     PropertiesService: {
       getScriptProperties: () => ({
@@ -358,4 +366,22 @@ test('GAS doGet uses valid HtmlService.XFrameOptionsMode.DEFAULT', () => {
   const { sandbox } = createGasSandbox();
   const output = sandbox.doGet();
   assert.equal(output._mode, 'DEFAULT');
+});
+
+test('GAS Storage formats timestamps in Asia/Taipei and honors custom categorized filename', () => {
+  const { sandbox } = createGasSandbox();
+  sandbox.initializeSecurityProperties('PassWord999', 'owner@example.com', 'SHEET_OK', 'FOLDER_OK', '');
+  const login = sandbox.verifyCloudPasscode('PassWord999');
+
+  const added = sandbox.appendTaskLog(login.sessionToken, {
+    url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    title: '原本標題',
+    sanitizedFilename: '[韓語流行] 手動改名',
+    format: 'mp3',
+    quality: '320',
+    licenseCode: 'standard',
+    status: 'synced_drive'
+  });
+  assert.equal(added.sanitizedFilename, '[韓語流行] 手動改名.mp3');
+  assert.match(added.createdAt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
 });

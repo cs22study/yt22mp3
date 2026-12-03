@@ -4,12 +4,13 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { spawn } = require('child_process');
 const {
   parseYouTubeUrl,
   validateConversionOptions
 } = require('../shared/validation');
-const { LocalStorage, resolveInsideDir } = require('./storage');
-const { MediaEngine } = require('./media-engine');
+const { LocalStorage } = require('./storage');
+const { MediaEngine, runProcess } = require('./media-engine');
 
 const DEFAULT_PORT = Number(process.env.PORT || 3456);
 const DEFAULT_HOST = '127.0.0.1';
@@ -98,7 +99,7 @@ function applySecurityHeaders(res, originHeader, port) {
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https://i.ytimg.com https://img.youtube.com data:; connect-src 'self' http://127.0.0.1:* http://localhost:*; frame-ancestors 'none';"
+    "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' https://i.ytimg.com https://img.youtube.com data:; media-src 'self'; connect-src 'self' http://127.0.0.1:* http://localhost:*; frame-ancestors 'none';"
   );
 
   if (originHeader && isAllowedOrigin(originHeader, port)) {
@@ -120,6 +121,100 @@ function createApp(options = {}) {
   const publicDir = path.join(__dirname, 'public');
   const sharedDir = path.resolve(__dirname, '..', 'shared');
   const jobs = new Map();
+
+  async function defaultPickWindowsFolder(initialDir) {
+    if (process.platform !== 'win32') {
+      throw new Error('原生資料夾視窗僅支援 Windows 系統，請直接輸入資料夾路徑');
+    }
+    const script = [
+      'Add-Type -AssemblyName System.Windows.Forms;',
+      '$dlg = New-Object System.Windows.Forms.FolderBrowserDialog;',
+      '$dlg.Description = "請選擇 yt22mp3 預設下載資料夾";',
+      '$dlg.ShowNewFolderButton = $true;',
+      'if ($env:YT22_INIT_DIR -and (Test-Path $env:YT22_INIT_DIR)) { $dlg.SelectedPath = $env:YT22_INIT_DIR }',
+      'if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $dlg.SelectedPath }'
+    ].join(' ');
+    const res = await runProcess(
+      'powershell.exe',
+      ['-NoProfile', '-Sta', '-Command', script],
+      {
+        timeoutMs: 120000,
+        env: { ...process.env, YT22_INIT_DIR: initialDir || '' }
+      }
+    );
+    return (res.stdout || '').trim();
+  }
+
+  const pickFolderImpl = options.folderPicker || defaultPickWindowsFolder;
+  const openShellImpl = options.shellOpener || ((action, filePath) => {
+    if (process.platform !== 'win32') {
+      throw new Error('開啟檔案總管/本機播放器僅支援 Windows 系統');
+    }
+    if (action === 'reveal') {
+      const child = spawn('explorer.exe', [`/select,${filePath}`], {
+        shell: false,
+        detached: true,
+        stdio: 'ignore'
+      });
+      child.unref();
+      return;
+    }
+    const child = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-Command', 'Start-Process -LiteralPath $env:TARGET_MEDIA_FILE'],
+      {
+        shell: false,
+        windowsHide: true,
+        detached: true,
+        stdio: 'ignore',
+        env: { ...process.env, TARGET_MEDIA_FILE: filePath }
+      }
+    );
+    child.unref();
+  });
+
+  async function prepareDownloadRequest(body) {
+    const parsed = parseYouTubeUrl(body.url);
+    if (!parsed.valid) {
+      return { status: 400, error: parsed.error };
+    }
+    const optCheck = validateConversionOptions(body.format, body.quality);
+    if (!optCheck.valid) {
+      return { status: 400, error: optCheck.error };
+    }
+    const video = await mediaEngine.inspectVideo(parsed.canonicalUrl, parsed.videoId);
+    const strictCcOnly = body.strictCcOnly === true;
+    if (strictCcOnly && !video.isCreativeCommons) {
+      return {
+        status: 403,
+        error: `嚴格版權模式已阻擋下載：此影片授權為「${video.licenseLabel}」，非 Creative Commons 無限制授權。`
+      };
+    }
+
+    const category = typeof body.category === 'string' && body.category.trim()
+      ? body.category.trim().slice(0, 30)
+      : '無分類';
+    const customFilename = typeof body.customFilename === 'string' ? body.customFilename.trim() : '';
+    const targetDir = typeof body.downloadDir === 'string' && body.downloadDir.trim()
+      ? body.downloadDir.trim()
+      : '';
+
+    const resolvedTarget = storage.resolveUniqueDownloadPath(video.title, video.videoId, optCheck.format, {
+      category,
+      customFilename,
+      targetDir
+    });
+
+    return {
+      ok: true,
+      parsed,
+      optCheck,
+      video,
+      strictCcOnly,
+      category,
+      resolvedTarget
+    };
+  }
 
   function sanitizeJobView(job) {
     return {
@@ -195,6 +290,7 @@ function createApp(options = {}) {
           localToken: isCrossOrigin ? undefined : apiToken,
           requiresManualToken: Boolean(isCrossOrigin),
           diagnostics,
+          downloadSettings: storage.getDownloadSettings(),
           paths: {
             downloadsDir: storage.downloadsDir,
             jsonlPath: storage.jsonlPath,
@@ -236,18 +332,74 @@ function createApp(options = {}) {
         return;
       }
 
+      if (req.method === 'GET' && pathname === '/api/settings') {
+        sendJson(res, 200, { ok: true, downloadSettings: storage.getDownloadSettings() });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/settings/download-dir') {
+        const body = await readJsonBody(req);
+        const downloadSettings = body.resetToDefault
+          ? storage.resetDownloadDir()
+          : storage.setDownloadDir(body.downloadDir, body.remember !== false);
+        sendJson(res, 200, { ok: true, downloadSettings });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/settings/pick-folder') {
+        const body = await readJsonBody(req);
+        const chosen = await pickFolderImpl(storage.downloadsDir);
+        if (!chosen) {
+          sendJson(res, 200, { ok: true, cancelled: true, downloadSettings: storage.getDownloadSettings() });
+          return;
+        }
+        const downloadSettings = storage.setDownloadDir(chosen, body.remember !== false);
+        sendJson(res, 200, { ok: true, cancelled: false, downloadSettings });
+        return;
+      }
+
       if (req.method === 'GET' && pathname.startsWith('/api/file/')) {
         const recordId = pathname.slice('/api/file/'.length);
         const record = storage.getRecordById(recordId);
-        if (!record || record.isDeleted || !record.filePath || !fs.existsSync(record.filePath)) {
-          sendJson(res, 404, { ok: false, error: '找不到可下載的本機檔案' });
+        const safePath = storage.resolveExistingRecordFile(record);
+        if (!safePath) {
+          sendJson(res, 404, { ok: false, error: '找不到可下載或播放的本機檔案' });
           return;
         }
-        const safePath = resolveInsideDir(storage.downloadsDir, path.basename(record.filePath));
+        const stat = fs.statSync(safePath);
+        const mimeType = record.format === 'mp3' ? 'audio/mpeg' : 'video/mp4';
+        const isInline = reqUrl.searchParams.get('inline') === '1';
         const encodedName = encodeURIComponent(record.sanitizedFilename || path.basename(safePath));
+        const disposition = isInline ? 'inline' : `attachment; filename*=UTF-8''${encodedName}`;
+        const rangeHeader = req.headers.range;
+
+        if (rangeHeader) {
+          const match = rangeHeader.match(/bytes=(\d*)-(\d*)/);
+          if (match) {
+            const start = match[1] ? parseInt(match[1], 10) : 0;
+            const end = match[2] ? Math.min(parseInt(match[2], 10), stat.size - 1) : stat.size - 1;
+            if (start >= stat.size || start > end) {
+              res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+              res.end();
+              return;
+            }
+            res.writeHead(206, {
+              'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+              'Accept-Ranges': 'bytes',
+              'Content-Length': (end - start) + 1,
+              'Content-Type': mimeType,
+              'Content-Disposition': disposition
+            });
+            fs.createReadStream(safePath, { start, end }).pipe(res);
+            return;
+          }
+        }
+
         res.writeHead(200, {
-          'Content-Type': record.format === 'mp3' ? 'audio/mpeg' : 'video/mp4',
-          'Content-Disposition': `attachment; filename*=UTF-8''${encodedName}`
+          'Content-Type': mimeType,
+          'Content-Length': stat.size,
+          'Accept-Ranges': 'bytes',
+          'Content-Disposition': disposition
         });
         fs.createReadStream(safePath).pipe(res);
         return;
@@ -256,11 +408,11 @@ function createApp(options = {}) {
       if (req.method === 'GET' && pathname.startsWith('/api/file-base64/')) {
         const recordId = pathname.slice('/api/file-base64/'.length);
         const record = storage.getRecordById(recordId);
-        if (!record || record.isDeleted || !record.filePath || !fs.existsSync(record.filePath)) {
+        const safePath = storage.resolveExistingRecordFile(record);
+        if (!safePath) {
           sendJson(res, 404, { ok: false, error: '找不到可讀取的本機檔案' });
           return;
         }
-        const safePath = resolveInsideDir(storage.downloadsDir, path.basename(record.filePath));
         const stat = fs.statSync(safePath);
         if (stat.size > 25 * 1024 * 1024) {
           sendJson(res, 413, { ok: false, error: '檔案超過 25MB，請直接手動拖曳上傳至 Google Drive 檔案存取區' });
@@ -274,6 +426,32 @@ function createApp(options = {}) {
           sizeBytes: stat.size,
           base64Data: buf.toString('base64')
         });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname.startsWith('/api/files/') && pathname.endsWith('/reveal')) {
+        const recordId = pathname.slice('/api/files/'.length, -'/reveal'.length);
+        const record = storage.getRecordById(recordId);
+        const safePath = storage.resolveExistingRecordFile(record);
+        if (!safePath) {
+          sendJson(res, 404, { ok: false, error: '找不到本機檔案' });
+          return;
+        }
+        openShellImpl('reveal', safePath);
+        sendJson(res, 200, { ok: true, filePath: safePath });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname.startsWith('/api/files/') && pathname.endsWith('/open')) {
+        const recordId = pathname.slice('/api/files/'.length, -'/open'.length);
+        const record = storage.getRecordById(recordId);
+        const safePath = storage.resolveExistingRecordFile(record);
+        if (!safePath) {
+          sendJson(res, 404, { ok: false, error: '找不到本機檔案' });
+          return;
+        }
+        openShellImpl('open', safePath);
+        sendJson(res, 200, { ok: true, filePath: safePath });
         return;
       }
 
@@ -291,87 +469,46 @@ function createApp(options = {}) {
 
       if (req.method === 'POST' && pathname === '/api/download') {
         const body = await readJsonBody(req);
-        const parsed = parseYouTubeUrl(body.url);
-        if (!parsed.valid) {
-          sendJson(res, 400, { ok: false, error: parsed.error });
+        const prep = await prepareDownloadRequest(body);
+        if (!prep.ok) {
+          sendJson(res, prep.status, { ok: false, error: prep.error });
           return;
         }
-        const optCheck = validateConversionOptions(body.format, body.quality);
-        if (!optCheck.valid) {
-          sendJson(res, 400, { ok: false, error: optCheck.error });
-          return;
-        }
-
-        const video = await mediaEngine.inspectVideo(parsed.canonicalUrl, parsed.videoId);
-        const strictCcOnly = body.strictCcOnly === true;
-        if (strictCcOnly && !video.isCreativeCommons) {
-          sendJson(res, 403, {
-            ok: false,
-            error: `嚴格版權模式已阻擋下載：此影片授權為「${video.licenseLabel}」，非 Creative Commons 無限制授權。`
-          });
-          return;
-        }
-
-        const resolvedTarget = storage.resolveUniqueDownloadPath(
-          video.title,
-          video.videoId,
-          optCheck.format
-        );
 
         const dlResult = await mediaEngine.downloadMedia({
-          canonicalUrl: parsed.canonicalUrl,
-          format: optCheck.format,
-          quality: optCheck.quality,
-          targetFilePath: resolvedTarget.fullPath
+          canonicalUrl: prep.parsed.canonicalUrl,
+          format: prep.optCheck.format,
+          quality: prep.optCheck.quality,
+          targetFilePath: prep.resolvedTarget.fullPath
         });
 
         const record = storage.addRecord({
-          videoId: video.videoId,
-          canonicalUrl: parsed.canonicalUrl,
-          originalTitle: video.title,
-          sanitizedFilename: resolvedTarget.filename,
-          format: optCheck.format,
-          quality: optCheck.quality,
-          licenseCode: video.licenseCode,
-          licenseLabel: video.licenseLabel,
+          videoId: prep.video.videoId,
+          canonicalUrl: prep.parsed.canonicalUrl,
+          category: prep.category,
+          originalTitle: prep.video.title,
+          sanitizedFilename: prep.resolvedTarget.filename,
+          format: prep.optCheck.format,
+          quality: prep.optCheck.quality,
+          licenseCode: prep.video.licenseCode,
+          licenseLabel: prep.video.licenseLabel,
           status: 'completed',
           fileSizeBytes: dlResult.fileSizeBytes,
           filePath: dlResult.filePath,
-          notes: strictCcOnly ? 'CC verified' : 'User confirmed license'
+          notes: prep.strictCcOnly ? 'CC verified' : 'Personal offline use'
         });
 
-        sendJson(res, 200, { ok: true, record, video });
+        sendJson(res, 200, { ok: true, record, video: prep.video });
         return;
       }
 
       if (req.method === 'POST' && pathname === '/api/jobs') {
         const body = await readJsonBody(req);
-        const parsed = parseYouTubeUrl(body.url);
-        if (!parsed.valid) {
-          sendJson(res, 400, { ok: false, error: parsed.error });
+        const prep = await prepareDownloadRequest(body);
+        if (!prep.ok) {
+          sendJson(res, prep.status, { ok: false, error: prep.error });
           return;
         }
-        const optCheck = validateConversionOptions(body.format, body.quality);
-        if (!optCheck.valid) {
-          sendJson(res, 400, { ok: false, error: optCheck.error });
-          return;
-        }
-
-        const video = await mediaEngine.inspectVideo(parsed.canonicalUrl, parsed.videoId);
-        const strictCcOnly = body.strictCcOnly === true;
-        if (strictCcOnly && !video.isCreativeCommons) {
-          sendJson(res, 403, {
-            ok: false,
-            error: `嚴格版權模式已阻擋下載：此影片授權為「${video.licenseLabel}」，非 Creative Commons 無限制授權。`
-          });
-          return;
-        }
-
-        const resolvedTarget = storage.resolveUniqueDownloadPath(
-          video.title,
-          video.videoId,
-          optCheck.format
-        );
 
         pruneOldJobs();
         const jobId = crypto.randomUUID();
@@ -383,10 +520,10 @@ function createApp(options = {}) {
           speed: '',
           eta: '',
           message: '正在啟動下載引擎...',
-          filename: resolvedTarget.filename,
-          format: optCheck.format,
-          quality: optCheck.quality,
-          video,
+          filename: prep.resolvedTarget.filename,
+          format: prep.optCheck.format,
+          quality: prep.optCheck.quality,
+          video: prep.video,
           record: null,
           error: '',
           child: null,
@@ -397,10 +534,10 @@ function createApp(options = {}) {
         jobs.set(jobId, job);
 
         mediaEngine.downloadMedia({
-          canonicalUrl: parsed.canonicalUrl,
-          format: optCheck.format,
-          quality: optCheck.quality,
-          targetFilePath: resolvedTarget.fullPath,
+          canonicalUrl: prep.parsed.canonicalUrl,
+          format: prep.optCheck.format,
+          quality: prep.optCheck.quality,
+          targetFilePath: prep.resolvedTarget.fullPath,
           onSpawn: (child) => {
             job.child = child;
           },
@@ -416,18 +553,19 @@ function createApp(options = {}) {
         }).then((dlResult) => {
           if (job.cancelled) return;
           const record = storage.addRecord({
-            videoId: video.videoId,
-            canonicalUrl: parsed.canonicalUrl,
-            originalTitle: video.title,
-            sanitizedFilename: resolvedTarget.filename,
-            format: optCheck.format,
-            quality: optCheck.quality,
-            licenseCode: video.licenseCode,
-            licenseLabel: video.licenseLabel,
+            videoId: prep.video.videoId,
+            canonicalUrl: prep.parsed.canonicalUrl,
+            category: prep.category,
+            originalTitle: prep.video.title,
+            sanitizedFilename: prep.resolvedTarget.filename,
+            format: prep.optCheck.format,
+            quality: prep.optCheck.quality,
+            licenseCode: prep.video.licenseCode,
+            licenseLabel: prep.video.licenseLabel,
             status: 'completed',
             fileSizeBytes: dlResult.fileSizeBytes,
             filePath: dlResult.filePath,
-            notes: strictCcOnly ? 'CC verified' : 'Personal offline use'
+            notes: prep.strictCcOnly ? 'CC verified' : 'Personal offline use'
           });
           job.status = 'completed';
           job.phase = 'completed';

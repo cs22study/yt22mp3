@@ -223,11 +223,62 @@
     };
   }
 
+  var DEFAULT_CATEGORIES = [
+    '無分類',
+    '國語流行',
+    '韓語流行',
+    '日語流行',
+    '西洋流行',
+    '陸劇音樂',
+    '韓劇音樂',
+    '日劇音樂',
+    '動漫音樂',
+    '綜合影音'
+  ];
+
+  function buildCategorizedFilename(title, category, fallbackId) {
+    var base = sanitizeFilename(title, fallbackId);
+    var cat = typeof category === 'string' ? category.trim() : '';
+    if (!cat || cat === '無分類') {
+      return base;
+    }
+    var safeCat = sanitizeFilename(cat, '').replace(/^youtube_media$/, '');
+    if (!safeCat) return base;
+    var prefix = '[' + safeCat + '] ';
+    // Avoid double-prefixing if title already starts with the same tag
+    if (base.indexOf(prefix) === 0) {
+      return base;
+    }
+    return sanitizeFilename(prefix + base, fallbackId);
+  }
+
+  function formatTaipeiDateTime(dateInput) {
+    if (!dateInput) return '';
+    var d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    if (isNaN(d.getTime())) {
+      return String(dateInput).slice(0, 19).replace('T', ' ');
+    }
+    var taipeiMs = d.getTime() + 8 * 60 * 60 * 1000;
+    var t = new Date(taipeiMs);
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (
+      t.getUTCFullYear() + '-' +
+      pad(t.getUTCMonth() + 1) + '-' +
+      pad(t.getUTCDate()) + ' ' +
+      pad(t.getUTCHours()) + ':' +
+      pad(t.getUTCMinutes()) + ':' +
+      pad(t.getUTCSeconds())
+    );
+  }
+
   return {
     ALLOWED_YOUTUBE_HOSTS: ALLOWED_YOUTUBE_HOSTS,
     VIDEO_ID_REGEX: VIDEO_ID_REGEX,
+    DEFAULT_CATEGORIES: DEFAULT_CATEGORIES,
     parseYouTubeUrl: parseYouTubeUrl,
     sanitizeFilename: sanitizeFilename,
+    buildCategorizedFilename: buildCategorizedFilename,
+    formatTaipeiDateTime: formatTaipeiDateTime,
     escapeHtml: escapeHtml,
     sanitizeCsvCell: sanitizeCsvCell,
     validateConversionOptions: validateConversionOptions,

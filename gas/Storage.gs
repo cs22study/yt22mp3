@@ -23,6 +23,15 @@ var LOG_HEADERS_ = [
   'deleted_by'
 ];
 
+function formatTaipeiTime_(val) {
+  if (!val) return '';
+  var d = (val instanceof Date) ? val : new Date(val);
+  if (isNaN(d.getTime())) {
+    return String(val).slice(0, 19).replace('T', ' ');
+  }
+  return Utilities.formatDate(d, 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
+}
+
 function getLockedSheet_() {
   var sheetId = assertWhitelistedResourceId_('ALLOWED_SPREADSHEET_ID', '', 'Google Sheets');
   var ss = SpreadsheetApp.openById(sheetId);
@@ -53,14 +62,15 @@ function appendTaskLog(sessionToken, payload) {
   }
 
   var recordId = Utilities.getUuid();
-  var nowIso = new Date().toISOString();
+  var nowTaipei = formatTaipeiTime_(new Date());
   var originalTitle = String(payload.title || '').slice(0, 200);
-  var safeName = sanitizeFilename_(originalTitle, parsed.videoId) + '.' + format;
+  var requestedName = String(payload.sanitizedFilename || '').replace(/\.[^.]+$/, '').trim();
+  var safeName = sanitizeFilename_(requestedName || originalTitle, parsed.videoId) + '.' + format;
 
   var sheet = getLockedSheet_();
   var row = [
     recordId,
-    nowIso,
+    nowTaipei,
     userEmail,
     parsed.videoId,
     sanitizeSheetCell_(originalTitle),
@@ -81,7 +91,7 @@ function appendTaskLog(sessionToken, payload) {
   return {
     ok: true,
     recordId: recordId,
-    createdAt: nowIso,
+    createdAt: nowTaipei,
     sanitizedFilename: safeName
   };
 }
@@ -104,7 +114,7 @@ function listTaskLogs(sessionToken, includeDeleted) {
     }
     items.push({
       recordId: String(r[0]),
-      createdAt: String(r[1]),
+      createdAt: formatTaipeiTime_(r[1]),
       userEmail: String(r[2]),
       videoId: String(r[3]),
       originalTitle: String(r[4]),
@@ -117,7 +127,7 @@ function listTaskLogs(sessionToken, includeDeleted) {
       localPath: String(r[11]),
       notes: String(r[12]),
       isDeleted: isDeleted,
-      deletedAt: String(r[14]),
+      deletedAt: formatTaipeiTime_(r[14]),
       deletedBy: String(r[15])
     });
   }
@@ -142,7 +152,7 @@ function setSoftDeleteFlag_(sessionToken, recordId, shouldDelete) {
       var rowNum = i + 2;
       sheet.getRange(rowNum, 14, 1, 3).setValues([[
         Boolean(shouldDelete),
-        shouldDelete ? new Date().toISOString() : '',
+        shouldDelete ? formatTaipeiTime_(new Date()) : '',
         shouldDelete ? userEmail : ''
       ]]);
       return { ok: true, recordId: recordId, isDeleted: Boolean(shouldDelete) };
@@ -258,7 +268,7 @@ function listDriveAccessFiles(sessionToken, includeTrashed) {
       mimeType: f.getMimeType(),
       sizeBytes: f.getSize(),
       url: f.getUrl(),
-      updatedAt: f.getLastUpdated().toISOString(),
+      updatedAt: formatTaipeiTime_(f.getLastUpdated()),
       isTrashed: trashed
     });
   }

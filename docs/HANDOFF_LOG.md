@@ -7,14 +7,14 @@
 | **Shared Core** | `shared/validation.js` | YouTube 網址白名單解析、原片名檔名清理、XSS 轉義、CSV 公式注入防護、CC 授權分類 | 已完成並通過測試 |
 | **Cloud Hub (GAS)** | `gas/Security.gs`, `gas/Storage.gs`, `gas/Code.gs`, `gas/Index.html`, `gas/appsscript.json`, `gas/.clasp.json.example` | Google 白名單帳號鎖定、加鹽 SHA-256 雲端密碼驗證、YouTube Data API v3 / oEmbed 檢查、Sheets 軟刪除、Drive CSV 備份、本機 Spoke 橋接 UI | 已完成並通過沙盒模擬測試 |
 | **Local Spoke** | `local-app/storage.js`, `local-app/media-engine.js`, `local-app/server.js`, `local-app/public/index.html` | 本機 `127.0.0.1:3456` 無廣告工作站、CSRF Token 保護、`yt-dlp`/`ffmpeg` 安全呼叫、本機 JSONL + UTF-8 BOM CSV 記錄檔、實體檔案軟刪除與復原 | 已完成並通過整合測試 |
-| **Automated Tests** | `tests/validation.test.js`, `tests/storage-and-server.test.js`, `tests/gas-backend.test.js` | 16 項自動化單元與整合測試（含即時進度解析與 `/api/jobs` 佇列、WinGet 自動偵測、`doGet` `XFrameOptionsMode.DEFAULT`、資安防禦、檔名保留、軟刪除復原、Drive 存取區、GAS vm 沙盒） | **16/16 全部通過** |
+| **Automated Tests** | `tests/validation.test.js`, `tests/storage-and-server.test.js`, `tests/gas-backend.test.js` | 20 項自動化單元與整合測試（含分類前綴、台北時間轉換、自訂下載資料夾與記憶、Range 串流播放、開啟資料夾/播放器 API、即時進度解析與 `/api/jobs` 佇列、GAS vm 沙盒） | **20/20 全部通過** |
 
 ## 2. 雲端與 GitHub 資源綁定清單
 
 - **GitHub Repository**：`https://github.com/cs22study/yt22mp3`（已合併 `LICENSE` 並推送 `main`）
 - **Cloud Hub 資料夾 (GAS 與資料庫試算表)**：`1tDRFvA7Jwwu14PE7HMet_BFWKQdQHmWD`
 - **Apps Script 專案 ID (clasp 已綁定並推送 5 檔)**：`1UwAYQYYIILX7jwrSS_Pg8wiB2U0XuKuL4DVVMYKNeKuVF8mcGg-0KA3I`
-- **已部署 Web App ID (@5)**：`AKfycbweQBnnjppvetqE5ixZCtuhjFRvkr86ot9vEOkFuAc2d0SR9fyIcIF9ySE33e-6Sxby`
+- **已部署 Web App ID (@6)**：`AKfycbweQBnnjppvetqE5ixZCtuhjFRvkr86ot9vEOkFuAc2d0SR9fyIcIF9ySE33e-6Sxby`
 - **設備端上傳檔案存取區資料夾**：`1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg`
 
 ## 3. 實際測試執行結果
@@ -23,7 +23,7 @@
 ```powershell
 node --test tests/*.test.js
 ```
-結果：`tests 16 | pass 16 | fail 0`（單元/整合測試採用可控 Mock；另於本機實測 `http://127.0.0.1:3456/api/bootstrap` 確認成功偵測 `yt-dlp 2026.11.23` 與 `ffmpeg 9.1`）。
+結果：`tests 20 | pass 20 | fail 0`（單元/整合測試採用可控 Mock；另於本機實測 `http://127.0.0.1:3456/api/bootstrap` 確認成功偵測 `yt-dlp 2026.11.23` 與 `ffmpeg 9.1`）。
 
 ## 4. 使用者首次啟動與測試步驟
 

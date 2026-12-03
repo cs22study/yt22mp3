@@ -17,7 +17,6 @@
       --ok: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --purple: #818cf8;
       --radius: 14px;
     }
     * { box-sizing: border-box; }
@@ -29,9 +28,9 @@
       min-height: 100vh;
       line-height: 1.5;
     }
-    .container { max-width: 1060px; margin: 0 auto; padding: 22px 18px 48px; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 22px 18px 48px; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
-    .brand h1 { margin: 0; font-size: 1.45rem; letter-spacing: 0.3px; }
+    .brand h1 { margin: 0; font-size: 1.45rem; }
     .brand p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
     .status-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .pill {
@@ -43,26 +42,18 @@
     .pill.warn { border-color: rgba(245, 158, 11, 0.55); color: #fcd34d; background: rgba(245, 158, 11, 0.12); }
     .pill.danger { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; background: rgba(239, 68, 68, 0.12); }
 
-    /* Stepper Bar */
-    .stepper {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 10px; margin-bottom: 18px;
-    }
+    .stepper { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 18px; }
     .step-chip {
       display: flex; align-items: center; gap: 10px; padding: 10px 14px;
       border-radius: 12px; background: var(--panel); border: 1px solid var(--border);
-      font-size: 0.86rem; color: var(--muted); transition: all 0.2s ease;
+      font-size: 0.86rem; color: var(--muted);
     }
     .step-chip.active { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18); }
     .step-chip.done { border-color: rgba(34, 197, 94, 0.6); color: #bbf7d0; }
-    .step-num {
-      padding: 2px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 800;
-      background: var(--panel-alt); color: var(--text);
-    }
+    .step-num { padding: 2px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; background: var(--panel-alt); color: var(--text); }
     .step-chip.active .step-num { background: var(--accent-strong); color: #fff; }
     .step-chip.done .step-num { background: #16a34a; color: #fff; }
 
-    /* Step Cards */
     .card {
       background: rgba(19, 26, 46, 0.94); border: 2px solid var(--border);
       border-radius: var(--radius); padding: 20px; margin-bottom: 18px;
@@ -73,38 +64,55 @@
     .card-step-3 { border-color: rgba(129, 140, 248, 0.55); }
     .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
     .card-title { margin: 0; font-size: 1.08rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-    .step-badge {
-      display: inline-block; padding: 3px 10px; border-radius: 8px;
-      font-size: 0.78rem; font-weight: 800; letter-spacing: 0.5px; color: #fff;
-    }
+    .step-badge { display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 800; color: #fff; }
     .badge-blue { background: linear-gradient(135deg, #0284c7, #38bdf8); }
     .badge-green { background: linear-gradient(135deg, #15803d, #22c55e); }
     .badge-purple { background: linear-gradient(135deg, #4f46e5, #818cf8); }
 
-    .input-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .input-group, .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
     input[type="url"], input[type="text"], select {
       background: #0d1324; color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 11px 14px; font-size: 0.95rem; outline: none;
+      border-radius: 10px; padding: 10px 14px; font-size: 0.94rem; outline: none;
     }
     input:focus, select:focus { border-color: var(--accent); }
     .url-input { flex: 1 1 320px; }
 
     button {
-      border: none; border-radius: 10px; padding: 11px 18px; font-size: 0.93rem;
-      font-weight: 700; cursor: pointer; transition: transform 0.08s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+      border: none; border-radius: 10px; padding: 10px 16px; font-size: 0.91rem;
+      font-weight: 700; cursor: pointer; transition: transform 0.08s ease, opacity 0.15s ease;
     }
     button:active { transform: translateY(1px); }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-step1 { background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35); }
-    .btn-step2 { background: linear-gradient(135deg, #15803d, #22c55e); color: #fff; box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35); }
+    .btn-step1 { background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; }
+    .btn-step2 { background: linear-gradient(135deg, #15803d, #22c55e); color: #fff; }
     .btn-amber { background: linear-gradient(135deg, #d97706, #f59e0b); color: #0b1020; }
     .btn-secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
     .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
 
     .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
     .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
     .field select { width: 100%; }
-    .toggle-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 0.88rem; color: var(--muted); }
+
+    /* Category Pills (Clickable Chips) */
+    .cat-section { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: #0d1324; border: 1px solid var(--border); }
+    .cat-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .cat-pill {
+      padding: 6px 13px; border-radius: 999px; font-size: 0.84rem; font-weight: 700;
+      background: var(--panel-alt); color: var(--muted); border: 1px solid var(--border);
+    }
+    .cat-pill:hover { border-color: var(--accent); color: var(--text); }
+    .cat-pill.active {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #fff; border-color: #7dd3fc; box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+    }
+
+    .dir-box {
+      margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+      background: #0d1324; border: 1px solid var(--border);
+    }
+
+    .toggle-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 0.88rem; color: var(--muted); }
 
     .preview-box {
       display: none; padding: 16px; border-radius: 12px;
@@ -112,38 +120,37 @@
     }
     .preview-box.visible { display: flex; flex-wrap: wrap; }
     .preview-thumb { width: 220px; max-width: 100%; border-radius: 10px; object-fit: cover; background: #090d1a; }
-    .preview-meta { flex: 1 1 300px; }
+    .preview-meta { flex: 1 1 320px; }
     .preview-meta h3 { margin: 0 0 6px; font-size: 1.08rem; }
     .meta-line { font-size: 0.86rem; color: var(--muted); margin: 4px 0; word-break: break-all; }
-    .filename-chip {
-      display: inline-block; margin-top: 6px; padding: 7px 11px; border-radius: 8px;
-      background: #0d1324; border: 1px dashed var(--accent); color: #bae6fd;
-      font-family: Consolas, monospace; font-size: 0.85rem; word-break: break-all;
-    }
 
-    /* Progress Bar */
     .progress-box {
       display: none; margin-top: 16px; padding: 14px 16px; border-radius: 12px;
       background: #0d1324; border: 1px solid rgba(56, 189, 248, 0.45);
     }
     .progress-box.visible { display: block; }
     .progress-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.9rem; margin-bottom: 8px; flex-wrap: wrap; }
-    .progress-track {
-      width: 100%; height: 14px; border-radius: 999px; background: #1e293b; overflow: hidden;
-      border: 1px solid var(--border);
-    }
+    .progress-track { width: 100%; height: 14px; border-radius: 999px; background: #1e293b; overflow: hidden; border: 1px solid var(--border); }
     .progress-fill {
       height: 100%; width: 0%; border-radius: 999px;
       background: linear-gradient(90deg, #0ea5e9, #22c55e, #38bdf8);
-      background-size: 200% 100%;
-      animation: moveStripe 1.6s linear infinite;
-      transition: width 0.3s ease;
+      background-size: 200% 100%; animation: moveStripe 1.6s linear infinite; transition: width 0.3s ease;
     }
-    @keyframes moveStripe {
-      0% { background-position: 0% 50%; }
-      100% { background-position: 200% 50%; }
-    }
+    @keyframes moveStripe { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
     .progress-sub { margin-top: 7px; font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+    .complete-actions {
+      display: none; margin-top: 14px; padding: 14px; border-radius: 12px;
+      background: rgba(22, 163, 74, 0.12); border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+    .complete-actions.visible { display: block; }
+
+    .player-drawer {
+      display: none; margin-top: 14px; padding: 14px; border-radius: 12px;
+      background: #0d1324; border: 1px solid var(--accent);
+    }
+    .player-drawer.visible { display: block; }
+    .player-drawer audio, .player-drawer video { width: 100%; max-height: 360px; margin-top: 8px; border-radius: 8px; }
 
     .banner { margin-top: 12px; padding: 11px 14px; border-radius: 10px; font-size: 0.9rem; display: none; }
     .banner.visible { display: block; }
@@ -154,7 +161,7 @@
     .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
     .tab-buttons { display: flex; gap: 8px; }
     .tab-btn.active { background: var(--accent-strong); color: #fff; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { color: var(--muted); font-weight: 600; }
     .table-wrap { overflow-x: auto; }
@@ -167,7 +174,7 @@
     <header>
       <div class="brand">
         <h1>yt22mp3 轉檔APP (本機 Spoke 工作站)</h1>
-        <p>零廣告・安全白名單網址・保留原片名・即時進度條・本機記錄檔與軟刪除復原</p>
+        <p>零廣告・分類快選・自訂下載位置・即時進度條・一鍵開資料夾/播放・台北時間紀錄</p>
       </div>
       <div class="status-row">
         <span id="badgeYtdlp" class="pill warn">檢測 yt-dlp...</span>
@@ -177,9 +184,9 @@
     </header>
 
     <div class="stepper">
-      <div id="navStep1" class="step-chip active"><span class="step-num">STEP 1</span><span>貼上網址並解析影片</span></div>
-      <div id="navStep2" class="step-chip"><span class="step-num">STEP 2</span><span>確認檔名並下載轉檔</span></div>
-      <div id="navStep3" class="step-chip"><span class="step-num">STEP 3</span><span>管理本機檔案與記錄</span></div>
+      <div id="navStep1" class="step-chip active"><span class="step-num">STEP 1</span><span>貼網址・選分類與下載資料夾</span></div>
+      <div id="navStep2" class="step-chip"><span class="step-num">STEP 2</span><span>確認/修改檔名・轉檔與開啟播放</span></div>
+      <div id="navStep3" class="step-chip"><span class="step-num">STEP 3</span><span>本機紀錄 (台北時間) 與軟刪除</span></div>
     </div>
 
     <section id="diagAlert" class="card" style="display:none; border-color: rgba(245,158,11,0.6);">
@@ -192,7 +199,7 @@
 
     <section class="card card-step-1">
       <div class="card-header">
-        <h2 class="card-title"><span class="step-badge badge-blue">STEP 1</span> 輸入 YouTube 影片網址與輸出格式</h2>
+        <h2 class="card-title"><span class="step-badge badge-blue">STEP 1</span> 輸入網址、點選分類與設定下載位置</h2>
       </div>
       <div class="input-group">
         <input id="urlInput" class="url-input" type="url" placeholder="貼上 https://www.youtube.com/watch?v=... 或 https://youtu.be/..." autocomplete="off" />
@@ -213,6 +220,25 @@
         </div>
       </div>
 
+      <div class="cat-section">
+        <div style="font-size:0.84rem; color:var(--muted);">點選分類標籤（會自動放在檔名前方，例如 <code>[國語流行] 原片名</code>）：</div>
+        <div id="categoryPills" class="cat-pills"></div>
+      </div>
+
+      <div class="dir-box">
+        <div style="font-size:0.84rem; color:var(--muted); margin-bottom:6px;">本機下載儲存資料夾（可指定並記住，或隨時恢復預設）：</div>
+        <div class="row">
+          <input id="downloadDirInput" type="text" style="flex:1 1 320px;" placeholder="輸入或瀏覽本機資料夾路徑..." />
+          <button id="pickFolderBtn" class="btn-secondary" type="button">📁 瀏覽資料夾...</button>
+          <button id="saveDirBtn" class="btn-step1" type="button">套用並記住</button>
+          <button id="resetDirBtn" class="btn-secondary" type="button">重設為預設</button>
+        </div>
+        <label class="toggle-row" style="margin-top:8px;">
+          <input id="rememberDirCheckbox" type="checkbox" checked />
+          <span>記住此下載位置（下次啟動自動套用）</span>
+        </label>
+      </div>
+
       <label class="toggle-row">
         <input id="strictCcCheckbox" type="checkbox" />
         <span><strong>嚴格無限制版權模式</strong>：勾選後僅允許下載明確標示 Creative Commons (CC BY) 之影片（預設為個人設備離線自用模式）</span>
@@ -223,9 +249,9 @@
 
     <section id="step2Card" class="card card-step-2">
       <div class="card-header">
-        <h2 class="card-title"><span class="step-badge badge-green">STEP 2</span> 確認原片名並開始下載 / 轉檔</h2>
+        <h2 class="card-title"><span class="step-badge badge-green">STEP 2</span> 確認 / 自訂檔名並執行下載轉檔</h2>
       </div>
-      <p id="step2EmptyHint" class="meta-line" style="margin:0;">請先完成上方 <strong>Step 1</strong> 解析影片網址，此處將顯示影片預覽、保留原片名與下載按鈕。</p>
+      <p id="step2EmptyHint" class="meta-line" style="margin:0;">請先完成上方 <strong>Step 1</strong> 解析影片網址，此處將顯示影片預覽、可編輯檔名與下載按鈕。</p>
 
       <div id="previewBox" class="preview-box">
         <img id="previewThumb" class="preview-thumb" alt="影片縮圖" />
@@ -233,8 +259,16 @@
           <h3 id="previewTitle"></h3>
           <div class="meta-line">頻道：<span id="previewChannel"></span> ｜ 時長：<span id="previewDuration"></span></div>
           <div class="meta-line">授權狀態：<span id="previewLicense" class="pill warn"></span></div>
-          <div class="meta-line">預計保留檔名：</div>
-          <div id="previewFilename" class="filename-chip"></div>
+          <div style="margin-top:8px;">
+            <label for="customFilenameInput" style="display:block; font-size:0.82rem; color:var(--muted); margin-bottom:4px;">
+              預計儲存檔名（可手動修改，副檔名依格式自動加上）：
+            </label>
+            <div class="row">
+              <input id="customFilenameInput" type="text" style="flex:1 1 280px;" />
+              <span id="extSuffixBadge" class="pill">.mp4</span>
+              <button id="resetNameBtn" class="btn-secondary btn-sm" type="button">重設為分類 + 原片名</button>
+            </div>
+          </div>
           <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
             <button id="downloadBtn" class="btn-step2" type="button">Step 2：開始下載 / 轉檔至本機</button>
           </div>
@@ -244,9 +278,9 @@
       <div id="progressBox" class="progress-box">
         <div class="progress-top">
           <strong id="progressPhase">準備中...</strong>
-          <div style="display:flex; gap:10px; align-items:center;">
+          <div class="row">
             <span id="progressPercent" style="font-weight:800; color:#7dd3fc;">0%</span>
-            <button id="cancelJobBtn" class="btn-danger" type="button" style="padding:5px 12px; font-size:0.8rem;">取消任務</button>
+            <button id="cancelJobBtn" class="btn-danger btn-sm" type="button">取消任務</button>
           </div>
         </div>
         <div class="progress-track">
@@ -257,31 +291,54 @@
           <span id="progressStats"></span>
         </div>
       </div>
+
+      <div id="completeActions" class="complete-actions">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <strong style="color:#86efac;">下載轉檔已完成！</strong>
+            <div id="completedFileLabel" class="meta-line" style="color:#bbf7d0;"></div>
+          </div>
+          <div class="row">
+            <button id="openFolderDoneBtn" class="btn-step1" type="button">📂 開啟檔案所在位置</button>
+            <button id="playNativeDoneBtn" class="btn-step2" type="button">▶ 本機播放器開啟</button>
+            <button id="playWebDoneBtn" class="btn-secondary" type="button">🎧 網頁內建播放</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <section class="card card-step-3">
       <div class="card-header">
-        <h2 class="card-title"><span class="step-badge badge-purple">STEP 3</span> 本機下載紀錄與軟刪除復原</h2>
+        <h2 class="card-title"><span class="step-badge badge-purple">STEP 3</span> 本機下載紀錄（台北時間）與軟刪除復原</h2>
       </div>
       <div class="tabs">
         <div class="tab-buttons">
           <button id="tabActiveBtn" class="btn-secondary tab-btn active" type="button">下載紀錄</button>
           <button id="tabTrashBtn" class="btn-secondary tab-btn" type="button">軟刪除資源回收桶</button>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div class="row">
           <button id="exportCsvBtn" class="btn-secondary" type="button">匯出本機 CSV 紀錄檔</button>
           <button id="refreshLogsBtn" class="btn-secondary" type="button">重新整理</button>
         </div>
       </div>
+
+      <div id="playerDrawer" class="player-drawer">
+        <div class="row" style="justify-content:space-between;">
+          <strong id="playerTitle" style="color:#7dd3fc;">正在播放</strong>
+          <button id="closePlayerBtn" class="btn-secondary btn-sm" type="button">關閉播放器</button>
+        </div>
+        <div id="playerHost"></div>
+      </div>
+
       <p id="logPathHint" class="meta-line" style="margin-bottom:10px;"></p>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>時間</th>
-              <th>保留檔名</th>
+              <th>台北時間</th>
+              <th>分類</th>
+              <th>儲存檔名</th>
               <th>格式</th>
-              <th>授權</th>
               <th>狀態</th>
               <th>操作</th>
             </tr>
@@ -300,8 +357,11 @@
       var state = {
         token: '',
         inspectedVideo: null,
+        selectedCategory: '無分類',
+        filenameEditedManually: false,
         showTrash: false,
         activeJobId: '',
+        lastCompletedRecord: null,
         pollTimer: null
       };
 
@@ -310,6 +370,8 @@
       var formatSelect = document.getElementById('formatSelect');
       var qualitySelect = document.getElementById('qualitySelect');
       var strictCcCheckbox = document.getElementById('strictCcCheckbox');
+      var downloadDirInput = document.getElementById('downloadDirInput');
+      var rememberDirCheckbox = document.getElementById('rememberDirCheckbox');
       var statusBanner = document.getElementById('statusBanner');
       var previewBox = document.getElementById('previewBox');
       var step2EmptyHint = document.getElementById('step2EmptyHint');
@@ -318,7 +380,8 @@
       var previewChannel = document.getElementById('previewChannel');
       var previewDuration = document.getElementById('previewDuration');
       var previewLicense = document.getElementById('previewLicense');
-      var previewFilename = document.getElementById('previewFilename');
+      var customFilenameInput = document.getElementById('customFilenameInput');
+      var extSuffixBadge = document.getElementById('extSuffixBadge');
       var downloadBtn = document.getElementById('downloadBtn');
       var progressBox = document.getElementById('progressBox');
       var progressPhase = document.getElementById('progressPhase');
@@ -327,6 +390,11 @@
       var progressFileHint = document.getElementById('progressFileHint');
       var progressStats = document.getElementById('progressStats');
       var cancelJobBtn = document.getElementById('cancelJobBtn');
+      var completeActions = document.getElementById('completeActions');
+      var completedFileLabel = document.getElementById('completedFileLabel');
+      var playerDrawer = document.getElementById('playerDrawer');
+      var playerTitle = document.getElementById('playerTitle');
+      var playerHost = document.getElementById('playerHost');
       var logsBody = document.getElementById('logsBody');
       var logPathHint = document.getElementById('logPathHint');
       var tabActiveBtn = document.getElementById('tabActiveBtn');
@@ -351,8 +419,37 @@
         statusBanner.textContent = '';
       }
 
+      function renderCategoryPills() {
+        var container = document.getElementById('categoryPills');
+        container.textContent = '';
+        (V.DEFAULT_CATEGORIES || []).forEach(function (cat) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cat-pill' + (state.selectedCategory === cat ? ' active' : '');
+          btn.textContent = cat;
+          btn.addEventListener('click', function () {
+            state.selectedCategory = cat;
+            renderCategoryPills();
+            if (!state.filenameEditedManually) {
+              syncDefaultFilenameInput();
+            }
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      function syncDefaultFilenameInput() {
+        if (!state.inspectedVideo) return;
+        customFilenameInput.value = V.buildCategorizedFilename(
+          state.inspectedVideo.title,
+          state.selectedCategory,
+          state.inspectedVideo.videoId
+        );
+      }
+
       function populateQualityOptions() {
         var fmt = formatSelect.value;
+        extSuffixBadge.textContent = '.' + fmt;
         qualitySelect.textContent = '';
         var opts = fmt === 'mp3'
           ? [
@@ -373,29 +470,16 @@
           qualitySelect.appendChild(el);
         });
         if (opts.length > 1) qualitySelect.selectedIndex = 1;
-        updateFilenamePreview();
-      }
-
-      function updateFilenamePreview() {
-        if (!state.inspectedVideo) return;
-        var base = state.inspectedVideo.sanitizedTitle || V.sanitizeFilename(state.inspectedVideo.title, state.inspectedVideo.videoId);
-        previewFilename.textContent = base + '.' + formatSelect.value;
       }
 
       async function apiFetch(url, options) {
         var opts = options || {};
         var headers = Object.assign({}, opts.headers || {});
-        if (state.token) {
-          headers['X-YT22-Token'] = state.token;
-        }
-        if (opts.body && !headers['Content-Type']) {
-          headers['Content-Type'] = 'application/json';
-        }
+        if (state.token) headers['X-YT22-Token'] = state.token;
+        if (opts.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
         var resp = await fetch(url, Object.assign({}, opts, { headers: headers }));
         var data = await resp.json();
-        if (!resp.ok || !data.ok) {
-          throw new Error(data.error || ('請求失敗 (' + resp.status + ')'));
-        }
+        if (!resp.ok || !data.ok) throw new Error(data.error || ('請求失敗 (' + resp.status + ')'));
         return data;
       }
 
@@ -403,7 +487,6 @@
         var yBadge = document.getElementById('badgeYtdlp');
         var fBadge = document.getElementById('badgeFfmpeg');
         var alertBox = document.getElementById('diagAlert');
-
         if (diag.ytDlp && diag.ytDlp.available) {
           yBadge.className = 'pill ok';
           yBadge.textContent = 'yt-dlp 就緒 (' + diag.ytDlp.version + ')';
@@ -411,7 +494,6 @@
           yBadge.className = 'pill danger';
           yBadge.textContent = '未偵測到 yt-dlp';
         }
-
         if (diag.ffmpeg && diag.ffmpeg.available) {
           fBadge.className = 'pill ok';
           fBadge.textContent = 'ffmpeg 就緒';
@@ -419,13 +501,14 @@
           fBadge.className = 'pill warn';
           fBadge.textContent = '未偵測到 ffmpeg (MP3 需使用)';
         }
-
         alertBox.style.display = (diag.ytDlp && diag.ytDlp.available && diag.ffmpeg && diag.ffmpeg.available) ? 'none' : 'block';
       }
 
       function renderVideoPreview(video) {
         state.inspectedVideo = video;
+        state.filenameEditedManually = false;
         step2EmptyHint.style.display = 'none';
+        completeActions.classList.remove('visible');
         previewTitle.textContent = video.title;
         previewChannel.textContent = video.channelTitle;
         previewDuration.textContent = video.durationText;
@@ -440,7 +523,7 @@
           previewThumb.style.display = 'none';
         }
 
-        updateFilenamePreview();
+        syncDefaultFilenameInput();
         previewBox.classList.add('visible');
         setStepper(2);
       }
@@ -457,6 +540,34 @@
         if (job.eta) statsParts.push('剩餘 ' + job.eta);
         progressStats.textContent = statsParts.join(' ｜ ');
         cancelJobBtn.style.display = (job.status === 'running') ? 'inline-block' : 'none';
+      }
+
+      function openInlinePlayer(record) {
+        playerHost.textContent = '';
+        playerTitle.textContent = '正在播放：' + (record.sanitizedFilename || record.originalTitle);
+        var mediaUrl = '/api/file/' + encodeURIComponent(record.recordId) + '?inline=1&token=' + encodeURIComponent(state.token);
+        var el = document.createElement(record.format === 'mp3' ? 'audio' : 'video');
+        el.controls = true;
+        el.autoplay = true;
+        el.src = mediaUrl;
+        playerHost.appendChild(el);
+        playerDrawer.classList.add('visible');
+      }
+
+      async function revealInExplorer(recordId) {
+        try {
+          await apiFetch('/api/files/' + encodeURIComponent(recordId) + '/reveal', { method: 'POST', body: '{}' });
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      }
+
+      async function openInNativePlayer(recordId) {
+        try {
+          await apiFetch('/api/files/' + encodeURIComponent(recordId) + '/open', { method: 'POST', body: '{}' });
+        } catch (err) {
+          showBanner('error', err.message);
+        }
       }
 
       function renderLogs(items) {
@@ -476,16 +587,16 @@
           var tr = document.createElement('tr');
 
           var tdTime = document.createElement('td');
-          tdTime.textContent = (item.createdAt || '').replace('T', ' ').slice(0, 19);
+          tdTime.textContent = V.formatTaipeiDateTime(item.createdAt);
+
+          var tdCat = document.createElement('td');
+          tdCat.textContent = item.category || '無分類';
 
           var tdName = document.createElement('td');
           tdName.textContent = item.sanitizedFilename || item.originalTitle;
 
           var tdFmt = document.createElement('td');
           tdFmt.textContent = String(item.format || '').toUpperCase() + (item.quality ? ' (' + item.quality + ')' : '');
-
-          var tdLic = document.createElement('td');
-          tdLic.textContent = item.licenseCode === 'creativeCommon' ? 'CC 授權' : item.licenseCode;
 
           var tdStatus = document.createElement('td');
           tdStatus.textContent = item.isDeleted ? '已軟刪除' : item.status;
@@ -494,35 +605,49 @@
           tdAct.className = 'actions-cell';
 
           if (!item.isDeleted) {
+            var playBtn = document.createElement('button');
+            playBtn.type = 'button';
+            playBtn.className = 'btn-step2 btn-sm';
+            playBtn.textContent = '▶ 播放';
+            playBtn.addEventListener('click', function () { openInlinePlayer(item); });
+
+            var dirBtn = document.createElement('button');
+            dirBtn.type = 'button';
+            dirBtn.className = 'btn-step1 btn-sm';
+            dirBtn.textContent = '📂 開資料夾';
+            dirBtn.addEventListener('click', function () { revealInExplorer(item.recordId); });
+
             var dlLink = document.createElement('button');
             dlLink.type = 'button';
-            dlLink.className = 'btn-secondary';
-            dlLink.textContent = '另存檔案';
+            dlLink.className = 'btn-secondary btn-sm';
+            dlLink.textContent = '另存';
             dlLink.addEventListener('click', function () {
               window.location.href = '/api/file/' + encodeURIComponent(item.recordId) + '?token=' + encodeURIComponent(state.token);
             });
 
             var delBtn = document.createElement('button');
             delBtn.type = 'button';
-            delBtn.className = 'btn-danger';
+            delBtn.className = 'btn-danger btn-sm';
             delBtn.textContent = '軟刪除';
             delBtn.addEventListener('click', function () { handleSoftDelete(item.recordId); });
 
+            tdAct.appendChild(playBtn);
+            tdAct.appendChild(dirBtn);
             tdAct.appendChild(dlLink);
             tdAct.appendChild(delBtn);
           } else {
             var resBtn = document.createElement('button');
             resBtn.type = 'button';
-            resBtn.className = 'btn-step2';
+            resBtn.className = 'btn-step2 btn-sm';
             resBtn.textContent = '復原';
             resBtn.addEventListener('click', function () { handleRestore(item.recordId); });
             tdAct.appendChild(resBtn);
           }
 
           tr.appendChild(tdTime);
+          tr.appendChild(tdCat);
           tr.appendChild(tdName);
           tr.appendChild(tdFmt);
-          tr.appendChild(tdLic);
           tr.appendChild(tdStatus);
           tr.appendChild(tdAct);
           logsBody.appendChild(tr);
@@ -549,18 +674,14 @@
           return;
         }
         inspectBtn.disabled = true;
-        showBanner('info', '正在安全解析影片資訊與保留檔名...');
+        showBanner('info', '正在解析影片資訊與套用分類前綴...');
         try {
           var data = await apiFetch('/api/inspect', {
             method: 'POST',
             body: JSON.stringify({ url: check.canonicalUrl })
           });
           renderVideoPreview(data.video);
-          if (data.video.isCreativeCommons) {
-            showBanner('ok', 'Step 1 完成：已確認為 Creative Commons 無限制授權影片，請繼續 Step 2。');
-          } else {
-            showBanner('info', 'Step 1 完成（個人設備離線自用模式）：請確認下方檔名後點擊綠色 Step 2 按鈕。');
-          }
+          showBanner('ok', 'Step 1 完成：請確認分類與檔名後點擊綠色 Step 2 按鈕。');
         } catch (err) {
           showBanner('error', err.message);
         } finally {
@@ -579,6 +700,7 @@
         if (!state.inspectedVideo) return;
         stopPolling();
         downloadBtn.disabled = true;
+        completeActions.classList.remove('visible');
         hideBanner();
         try {
           var startData = await apiFetch('/api/jobs', {
@@ -587,6 +709,9 @@
               url: state.inspectedVideo.canonicalUrl,
               format: formatSelect.value,
               quality: qualitySelect.value,
+              category: state.selectedCategory,
+              customFilename: customFilenameInput.value.trim(),
+              downloadDir: downloadDirInput.value.trim(),
               strictCcOnly: strictCcCheckbox.checked
             })
           });
@@ -602,8 +727,11 @@
               if (job.status === 'completed') {
                 stopPolling();
                 downloadBtn.disabled = false;
+                state.lastCompletedRecord = job.record;
+                completedFileLabel.textContent = '儲存路徑：' + job.record.filePath;
+                completeActions.classList.add('visible');
                 setStepper(3);
-                showBanner('ok', 'Step 2 完成！已保留原片名儲存為：' + job.record.sanitizedFilename);
+                showBanner('ok', 'Step 2 完成！已儲存為：' + job.record.sanitizedFilename);
                 await loadLogs();
               } else if (job.status === 'failed' || job.status === 'cancelled') {
                 stopPolling();
@@ -621,20 +749,6 @@
           showBanner('error', err.message);
         }
       }
-
-      cancelJobBtn.addEventListener('click', async function () {
-        if (!state.activeJobId) return;
-        try {
-          await apiFetch('/api/jobs/' + encodeURIComponent(state.activeJobId) + '/cancel', { method: 'POST', body: '{}' });
-          stopPolling();
-          downloadBtn.disabled = false;
-          progressPhase.textContent = '已取消任務';
-          cancelJobBtn.style.display = 'none';
-          showBanner('info', '已取消下載任務。');
-        } catch (err) {
-          showBanner('error', err.message);
-        }
-      });
 
       async function handleSoftDelete(recordId) {
         try {
@@ -655,6 +769,87 @@
           showBanner('error', err.message);
         }
       }
+
+      document.getElementById('pickFolderBtn').addEventListener('click', async function () {
+        try {
+          showBanner('info', '正在開啟 Windows 資料夾選擇視窗...');
+          var data = await apiFetch('/api/settings/pick-folder', {
+            method: 'POST',
+            body: JSON.stringify({ remember: rememberDirCheckbox.checked })
+          });
+          if (!data.cancelled && data.downloadSettings) {
+            downloadDirInput.value = data.downloadSettings.currentDownloadsDir;
+            showBanner('ok', '已設定下載位置：' + data.downloadSettings.currentDownloadsDir);
+          } else {
+            hideBanner();
+          }
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      });
+
+      document.getElementById('saveDirBtn').addEventListener('click', async function () {
+        try {
+          var data = await apiFetch('/api/settings/download-dir', {
+            method: 'POST',
+            body: JSON.stringify({
+              downloadDir: downloadDirInput.value.trim(),
+              remember: rememberDirCheckbox.checked
+            })
+          });
+          downloadDirInput.value = data.downloadSettings.currentDownloadsDir;
+          showBanner('ok', '下載資料夾已更新' + (rememberDirCheckbox.checked ? '並記住設定！' : '！'));
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      });
+
+      document.getElementById('resetDirBtn').addEventListener('click', async function () {
+        try {
+          var data = await apiFetch('/api/settings/download-dir', {
+            method: 'POST',
+            body: JSON.stringify({ resetToDefault: true })
+          });
+          downloadDirInput.value = data.downloadSettings.currentDownloadsDir;
+          showBanner('ok', '已恢復預設下載位置：' + data.downloadSettings.currentDownloadsDir);
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      });
+
+      customFilenameInput.addEventListener('input', function () { state.filenameEditedManually = true; });
+      document.getElementById('resetNameBtn').addEventListener('click', function () {
+        state.filenameEditedManually = false;
+        syncDefaultFilenameInput();
+      });
+
+      document.getElementById('openFolderDoneBtn').addEventListener('click', function () {
+        if (state.lastCompletedRecord) revealInExplorer(state.lastCompletedRecord.recordId);
+      });
+      document.getElementById('playNativeDoneBtn').addEventListener('click', function () {
+        if (state.lastCompletedRecord) openInNativePlayer(state.lastCompletedRecord.recordId);
+      });
+      document.getElementById('playWebDoneBtn').addEventListener('click', function () {
+        if (state.lastCompletedRecord) openInlinePlayer(state.lastCompletedRecord);
+      });
+      document.getElementById('closePlayerBtn').addEventListener('click', function () {
+        playerHost.textContent = '';
+        playerDrawer.classList.remove('visible');
+      });
+
+      cancelJobBtn.addEventListener('click', async function () {
+        if (!state.activeJobId) return;
+        try {
+          await apiFetch('/api/jobs/' + encodeURIComponent(state.activeJobId) + '/cancel', { method: 'POST', body: '{}' });
+          stopPolling();
+          downloadBtn.disabled = false;
+          progressPhase.textContent = '已取消任務';
+          cancelJobBtn.style.display = 'none';
+          showBanner('info', '已取消下載任務。');
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      });
 
       formatSelect.addEventListener('change', populateQualityOptions);
       inspectBtn.addEventListener('click', handleInspect);
@@ -689,12 +884,16 @@
       });
 
       populateQualityOptions();
+      renderCategoryPills();
 
       (async function init() {
         try {
           var boot = await apiFetch('/api/bootstrap');
           state.token = boot.localToken || '';
           renderDiagnostics(boot.diagnostics);
+          if (boot.downloadSettings) {
+            downloadDirInput.value = boot.downloadSettings.currentDownloadsDir;
+          }
           logPathHint.textContent = '本機記錄檔路徑：' + boot.paths.jsonlPath + '（同步匯出：' + boot.paths.csvPath + '）';
           await loadLogs();
         } catch (err) {

@@ -17,7 +17,6 @@
       --ok: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
-      --purple: #818cf8;
       --radius: 14px;
     }
     * { box-sizing: border-box; }
@@ -29,7 +28,7 @@
       min-height: 100vh;
       line-height: 1.5;
     }
-    .container { max-width: 1060px; margin: 0 auto; padding: 22px 18px 48px; }
+    .container { max-width: 1080px; margin: 0 auto; padding: 22px 18px 48px; }
     header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
     .brand h1 { margin: 0; font-size: 1.45rem; }
     .brand p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
@@ -41,15 +40,11 @@
     .pill.warn { border-color: rgba(245, 158, 11, 0.55); color: #fcd34d; background: rgba(245, 158, 11, 0.12); }
     .pill.danger { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; background: rgba(239, 68, 68, 0.12); }
 
-    /* Stepper Bar */
-    .stepper {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
-      gap: 10px; margin-bottom: 18px;
-    }
+    .stepper { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; margin-bottom: 18px; }
     .step-chip {
       display: flex; align-items: center; gap: 8px; padding: 10px 12px;
       border-radius: 12px; background: var(--panel); border: 1px solid var(--border);
-      font-size: 0.84rem; color: var(--muted); transition: all 0.2s ease;
+      font-size: 0.84rem; color: var(--muted);
     }
     .step-chip.active { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
     .step-chip.done { border-color: rgba(34, 197, 94, 0.6); color: #bbf7d0; }
@@ -57,7 +52,6 @@
     .step-chip.active .step-num { background: var(--accent-strong); color: #fff; }
     .step-chip.done .step-num { background: #16a34a; color: #fff; }
 
-    /* Step Cards */
     .card {
       background: rgba(19, 26, 46, 0.94); border: 2px solid var(--border);
       border-radius: var(--radius); padding: 20px; margin-bottom: 18px;
@@ -71,57 +65,55 @@
 
     .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
     .card-title { margin: 0; font-size: 1.06rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-    .step-badge {
-      display: inline-block; padding: 3px 10px; border-radius: 8px;
-      font-size: 0.76rem; font-weight: 800; letter-spacing: 0.5px; color: #fff;
-    }
+    .step-badge { display: inline-block; padding: 3px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 800; color: #fff; }
     .badge-amber { background: linear-gradient(135deg, #d97706, #f59e0b); color: #0b1020; }
     .badge-blue { background: linear-gradient(135deg, #0284c7, #38bdf8); }
     .badge-green { background: linear-gradient(135deg, #15803d, #22c55e); }
     .badge-purple { background: linear-gradient(135deg, #4f46e5, #818cf8); }
 
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    input, select {
-      background: #0d1324; color: var(--text); border: 1px solid var(--border);
-      border-radius: 10px; padding: 10px 14px; font-size: 0.95rem;
-    }
+    input, select { background: #0d1324; color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.94rem; }
     button, a.btn-link {
-      border: none; border-radius: 10px; padding: 10px 16px; font-size: 0.92rem;
+      border: none; border-radius: 10px; padding: 10px 16px; font-size: 0.91rem;
       font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
     }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-amber { background: linear-gradient(135deg, #d97706, #f59e0b); color: #0b1020; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28); }
-    .btn-primary { background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3); }
-    .btn-success { background: linear-gradient(135deg, #15803d, #22c55e); color: #fff; box-shadow: 0 4px 14px rgba(34, 197, 94, 0.32); }
+    .btn-amber { background: linear-gradient(135deg, #d97706, #f59e0b); color: #0b1020; }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; }
+    .btn-success { background: linear-gradient(135deg, #15803d, #22c55e); color: #fff; }
     .btn-secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
     .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .btn-sm { padding: 6px 10px; font-size: 0.8rem; }
 
-    .guide-box {
-      padding: 12px 14px; border-radius: 10px; background: #0d1324; border: 1px solid var(--border);
-      font-size: 0.86rem; color: var(--muted); margin-bottom: 12px;
-    }
+    .guide-box { padding: 12px 14px; border-radius: 10px; background: #0d1324; border: 1px solid var(--border); font-size: 0.86rem; color: var(--muted); margin-bottom: 12px; }
     .guide-box ol { margin: 4px 0 0; padding-left: 18px; }
-    .guide-box li { margin: 3px 0; }
 
-    .progress-box {
-      display: none; margin-top: 14px; padding: 14px 16px; border-radius: 12px;
-      background: #0d1324; border: 1px solid rgba(56, 189, 248, 0.45);
+    .cat-section { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: #0d1324; border: 1px solid var(--border); }
+    .cat-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .cat-pill {
+      padding: 6px 13px; border-radius: 999px; font-size: 0.84rem; font-weight: 700;
+      background: var(--panel-alt); color: var(--muted); border: 1px solid var(--border);
     }
+    .cat-pill:hover { border-color: var(--accent); color: var(--text); }
+    .cat-pill.active { background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; border-color: #7dd3fc; }
+
+    .progress-box { display: none; margin-top: 14px; padding: 14px 16px; border-radius: 12px; background: #0d1324; border: 1px solid rgba(56, 189, 248, 0.45); }
     .progress-box.visible { display: block; }
     .progress-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.9rem; margin-bottom: 8px; flex-wrap: wrap; }
     .progress-track { width: 100%; height: 14px; border-radius: 999px; background: #1e293b; overflow: hidden; border: 1px solid var(--border); }
     .progress-fill {
       height: 100%; width: 0%; border-radius: 999px;
       background: linear-gradient(90deg, #0ea5e9, #22c55e, #38bdf8);
-      background-size: 200% 100%;
-      animation: moveStripe 1.6s linear infinite;
-      transition: width 0.3s ease;
+      background-size: 200% 100%; animation: moveStripe 1.6s linear infinite; transition: width 0.3s ease;
     }
-    @keyframes moveStripe {
-      0% { background-position: 0% 50%; }
-      100% { background-position: 200% 50%; }
-    }
+    @keyframes moveStripe { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
     .progress-sub { margin-top: 7px; font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+    .complete-actions {
+      display: none; margin-top: 14px; padding: 14px; border-radius: 12px;
+      background: rgba(22, 163, 74, 0.12); border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+    .complete-actions.visible { display: block; }
 
     .banner { margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; display: none; }
     .banner.visible { display: block; }
@@ -129,10 +121,9 @@
     .banner.ok { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.4); color: #bbf7d0; }
     .banner.error { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
     .hidden { display: none !important; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); }
-    .filename-chip { display: inline-block; margin-top: 6px; padding: 7px 11px; border-radius: 8px; background: #0d1324; border: 1px dashed var(--accent); color: #bae6fd; font-family: Consolas, monospace; font-size: 0.85rem; word-break: break-all; }
   </style>
 </head>
 <body>
@@ -140,7 +131,7 @@
     <header>
       <div class="brand">
         <h1>yt22mp3 轉檔APP — GAS Cloud Hub</h1>
-        <p>引導式 4 步驟操作・即時轉檔進度條・Google 白名單與雲端密碼保護</p>
+        <p>分類快選・自訂下載位置與檔名・即時進度條・開啟/播放・台北時間紀錄</p>
       </div>
       <div class="row">
         <span id="userBadge" class="pill warn">驗證帳號中...</span>
@@ -162,16 +153,16 @@
 
     <main id="appMain" class="hidden">
       <div class="stepper">
-        <div id="navStep1" class="step-chip active"><span class="step-num">STEP 1</span><span>啟用與連線本機引擎</span></div>
-        <div id="navStep2" class="step-chip"><span class="step-num">STEP 2</span><span>貼網址並解析檔名</span></div>
-        <div id="navStep3" class="step-chip"><span class="step-num">STEP 3</span><span>下載轉檔 (含進度條)</span></div>
-        <div id="navStep4" class="step-chip"><span class="step-num">STEP 4</span><span>雲端紀錄與 Drive</span></div>
+        <div id="navStep1" class="step-chip active"><span class="step-num">STEP 1</span><span>連線本機引擎與下載位置</span></div>
+        <div id="navStep2" class="step-chip"><span class="step-num">STEP 2</span><span>貼網址・點分類與解析</span></div>
+        <div id="navStep3" class="step-chip"><span class="step-num">STEP 3</span><span>改檔名・轉檔・播放/開啟</span></div>
+        <div id="navStep4" class="step-chip"><span class="step-num">STEP 4</span><span>台北時間紀錄與 Drive</span></div>
       </div>
 
       <!-- STEP 1 -->
       <section id="step1Card" class="card card-step-1">
         <div class="card-header">
-          <h2 class="card-title"><span class="step-badge badge-amber">STEP 1</span> 啟用並配對本機轉檔引擎 (必做)</h2>
+          <h2 class="card-title"><span class="step-badge badge-amber">STEP 1</span> 啟用並配對本機轉檔引擎 &amp; 指定下載位置</h2>
           <span id="localConnBadge" class="pill warn">尚未連線本機</span>
         </div>
         <div class="guide-box">
@@ -189,12 +180,26 @@
           <a class="btn-link btn-secondary" href="http://127.0.0.1:3456" target="_blank" rel="noopener noreferrer">開啟本機工作站 ↗</a>
           <button id="clearTokenBtn" class="btn-secondary" type="button">清除</button>
         </div>
+
+        <div id="localDirPanel" class="hidden" style="margin-top:12px; padding:12px 14px; border-radius:10px; background:#0d1324; border:1px solid var(--border);">
+          <div style="font-size:0.84rem; color:var(--muted); margin-bottom:6px;">本機下載儲存位置（可選擇電腦資料夾並記住，或重設回預設）：</div>
+          <div class="row">
+            <input id="localDownloadDirInput" type="text" style="flex:1 1 280px;" placeholder="本機下載資料夾路徑..." />
+            <button id="pickFolderBtn" class="btn-secondary" type="button">📁 瀏覽資料夾...</button>
+            <button id="saveDirBtn" class="btn-primary" type="button">套用並記住</button>
+            <button id="resetDirBtn" class="btn-secondary" type="button">重設為預設</button>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; margin-top:8px; color:var(--muted); font-size:0.84rem;">
+            <input id="rememberDirCheck" type="checkbox" checked />
+            <span>記住此下載位置（下次啟動自動套用）</span>
+          </label>
+        </div>
       </section>
 
       <!-- STEP 2 -->
       <section class="card card-step-2">
         <div class="card-header">
-          <h2 class="card-title"><span class="step-badge badge-blue">STEP 2</span> 輸入 YouTube 網址 &amp; 選擇輸出格式</h2>
+          <h2 class="card-title"><span class="step-badge badge-blue">STEP 2</span> 輸入 YouTube 網址、格式與分類標籤</h2>
         </div>
         <div class="row">
           <input id="urlInput" type="url" placeholder="貼上 YouTube 網址 (https://www.youtube.com/watch?v=...)..." style="flex:1 1 320px;" />
@@ -204,6 +209,11 @@
           </select>
           <select id="qualitySelect"></select>
           <button id="inspectBtn" class="btn-primary" type="button">Step 2：解析影片與檔名</button>
+        </div>
+
+        <div class="cat-section">
+          <div style="font-size:0.84rem; color:var(--muted);">點選分類標籤（將放在系統原片名前方，例如 <code>[國語流行] 原片名</code>）：</div>
+          <div id="categoryPills" class="cat-pills"></div>
         </div>
 
         <label style="display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:0.86rem;">
@@ -217,19 +227,28 @@
       <!-- STEP 3 -->
       <section class="card card-step-3">
         <div class="card-header">
-          <h2 class="card-title"><span class="step-badge badge-green">STEP 3</span> 確認原片名並執行轉檔 (即時進度)</h2>
+          <h2 class="card-title"><span class="step-badge badge-green">STEP 3</span> 確認 / 修改檔名並執行轉檔 (即時進度)</h2>
         </div>
         <p id="step3EmptyHint" style="color:var(--muted); font-size:0.88rem; margin:0;">
-          完成 <strong>Step 2</strong> 解析網址後，這裡會出現保留原片名預覽與綠色執行按鈕。
+          完成 <strong>Step 2</strong> 解析網址後，這裡會出現可編輯的分類＋原片名與綠色執行按鈕。
         </p>
 
         <div id="previewArea" class="hidden" style="padding:14px; background:var(--panel-alt); border-radius:12px; border:1px solid var(--border);">
           <h3 id="pvTitle" style="margin:0 0 6px;"></h3>
           <div style="color:var(--muted); font-size:0.88rem;">頻道：<span id="pvChannel"></span> ｜ 授權：<span id="pvLicense"></span></div>
-          <div id="pvFilename" class="filename-chip"></div>
+          <div style="margin-top:8px;">
+            <label for="customFilenameInput" style="display:block; font-size:0.82rem; color:var(--muted); margin-bottom:4px;">
+              預計儲存檔名（可於下載/上傳雲端前手動修改）：
+            </label>
+            <div class="row">
+              <input id="customFilenameInput" type="text" style="flex:1 1 280px;" />
+              <span id="extSuffixBadge" class="pill">.mp4</span>
+              <button id="resetNameBtn" class="btn-secondary btn-sm" type="button">重設為分類 + 原片名</button>
+            </div>
+          </div>
           <label style="display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:0.86rem;">
             <input id="autoUploadDriveCheck" type="checkbox" checked />
-            <span>轉檔完成後若檔案小於 25MB，自動同步上傳至 Drive「檔案存取區」</span>
+            <span>轉檔完成後若檔案小於 25MB，自動依上述檔名上傳至 Drive「檔案存取區」</span>
           </label>
           <div class="row" style="margin-top:12px;">
             <button id="localBridgeBtn" class="btn-success" type="button">Step 3：開始下載 / 轉檔並同步雲端</button>
@@ -242,7 +261,7 @@
             <strong id="progressPhase">準備中...</strong>
             <div class="row">
               <span id="progressPercent" style="font-weight:800; color:#7dd3fc;">0%</span>
-              <button id="cancelJobBtn" class="btn-danger" type="button" style="padding:5px 12px; font-size:0.8rem;">取消任務</button>
+              <button id="cancelJobBtn" class="btn-danger btn-sm" type="button">取消任務</button>
             </div>
           </div>
           <div class="progress-track">
@@ -253,12 +272,29 @@
             <span id="progressStats"></span>
           </div>
         </div>
+
+        <div id="completeActions" class="complete-actions">
+          <div class="row" style="justify-content:space-between;">
+            <div>
+              <strong style="color:#86efac;">下載轉檔已完成！</strong>
+              <div id="completedFileLabel" style="color:#bbf7d0; font-size:0.84rem; word-break:break-all;"></div>
+            </div>
+            <div class="row">
+              <button id="openFolderDoneBtn" class="btn-primary" type="button">📂 開啟檔案所在位置</button>
+              <button id="playNativeDoneBtn" class="btn-success" type="button">▶ 本機播放器開啟</button>
+            </div>
+          </div>
+          <div class="row" style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(34,197,94,0.28);">
+            <input id="manualCloudRenameInput" type="text" style="flex:1 1 260px;" placeholder="可改寫上傳至 Drive 的檔名 (≤25MB)..." />
+            <button id="manualCloudUploadBtn" class="btn-secondary" type="button">☁️ 以此檔名上傳至 Drive 檔案存取區</button>
+          </div>
+        </div>
       </section>
 
       <!-- STEP 4 -->
       <section class="card card-step-4">
         <div class="card-header">
-          <h2 class="card-title"><span class="step-badge badge-purple">STEP 4</span> 雲端任務紀錄 (Google Sheets)</h2>
+          <h2 class="card-title"><span class="step-badge badge-purple">STEP 4</span> 雲端任務紀錄（台北時間 Asia/Taipei）</h2>
           <div class="row">
             <button id="tabActiveBtn" class="btn-primary" type="button">雲端紀錄</button>
             <button id="tabTrashBtn" class="btn-secondary" type="button">資源回收桶</button>
@@ -270,7 +306,7 @@
           <table>
             <thead>
               <tr>
-                <th>時間</th>
+                <th>台北時間</th>
                 <th>保留檔名</th>
                 <th>格式</th>
                 <th>授權</th>
@@ -293,7 +329,8 @@
           </div>
         </div>
         <div class="row" style="margin-bottom:12px;">
-          <input id="deviceFileInput" type="file" accept=".mp4,.mp3,.csv,.txt" style="flex:1 1 260px;" />
+          <input id="deviceFileInput" type="file" accept=".mp4,.mp3,.csv,.txt" style="flex:1 1 220px;" />
+          <input id="deviceUploadNameInput" type="text" placeholder="上傳檔名（選檔後可手動修改）" style="flex:1 1 240px;" />
           <button id="deviceUploadBtn" class="btn-success" type="button">上傳至檔案存取區 (≤25MB)</button>
         </div>
         <div style="overflow-x:auto;">
@@ -302,7 +339,7 @@
               <tr>
                 <th>檔名</th>
                 <th>大小</th>
-                <th>更新時間</th>
+                <th>台北更新時間</th>
                 <th>狀態</th>
                 <th>操作</th>
               </tr>
@@ -317,13 +354,18 @@
   <script>
     (function () {
       'use strict';
+      var CATEGORIES = ['無分類', '國語流行', '韓語流行', '日語流行', '西洋流行', '陸劇音樂', '韓劇音樂', '日劇音樂', '動漫音樂', '綜合影音'];
+
       var state = {
         sessionToken: '',
         inspected: null,
+        selectedCategory: '無分類',
+        filenameEditedManually: false,
         showTrash: false,
         showDriveTrash: false,
         localConnected: false,
         activeJobId: '',
+        lastCompletedRecord: null,
         pollTimer: null
       };
 
@@ -335,6 +377,8 @@
       var mainBanner = document.getElementById('mainBanner');
       var previewArea = document.getElementById('previewArea');
       var step3EmptyHint = document.getElementById('step3EmptyHint');
+      var customFilenameInput = document.getElementById('customFilenameInput');
+      var extSuffixBadge = document.getElementById('extSuffixBadge');
       var sheetBody = document.getElementById('sheetBody');
       var driveFilesBody = document.getElementById('driveFilesBody');
       var progressBox = document.getElementById('progressBox');
@@ -344,6 +388,50 @@
       var progressFileHint = document.getElementById('progressFileHint');
       var progressStats = document.getElementById('progressStats');
       var cancelJobBtn = document.getElementById('cancelJobBtn');
+      var completeActions = document.getElementById('completeActions');
+      var completedFileLabel = document.getElementById('completedFileLabel');
+      var manualCloudRenameInput = document.getElementById('manualCloudRenameInput');
+
+      function formatTaipeiDisplay(val) {
+        if (!val) return '';
+        var str = String(val);
+        if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(str)) return str;
+        var d = new Date(str);
+        if (isNaN(d.getTime())) return str.slice(0, 19).replace('T', ' ');
+        var t = new Date(d.getTime() + 8 * 60 * 60 * 1000);
+        var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+        return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()) + ' ' +
+          pad(t.getUTCHours()) + ':' + pad(t.getUTCMinutes()) + ':' + pad(t.getUTCSeconds());
+      }
+
+      function buildDefaultDisplayName() {
+        if (!state.inspected) return '';
+        var base = state.inspected.sanitizedTitle || state.inspected.title || '';
+        if (!state.selectedCategory || state.selectedCategory === '無分類') {
+          return base;
+        }
+        var prefix = '[' + state.selectedCategory + '] ';
+        return base.indexOf(prefix) === 0 ? base : (prefix + base);
+      }
+
+      function renderCategoryPills() {
+        var container = document.getElementById('categoryPills');
+        container.textContent = '';
+        CATEGORIES.forEach(function (cat) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'cat-pill' + (state.selectedCategory === cat ? ' active' : '');
+          btn.textContent = cat;
+          btn.addEventListener('click', function () {
+            state.selectedCategory = cat;
+            renderCategoryPills();
+            if (!state.filenameEditedManually && state.inspected) {
+              customFilenameInput.value = buildDefaultDisplayName();
+            }
+          });
+          container.appendChild(btn);
+        });
+      }
 
       function setStepper(stepNum) {
         var s1 = document.getElementById('navStep1');
@@ -404,7 +492,7 @@
         filtered.forEach(function (item) {
           var tr = document.createElement('tr');
           [
-            (item.createdAt || '').slice(0, 19).replace('T', ' '),
+            formatTaipeiDisplay(item.createdAt),
             item.sanitizedFilename || item.originalTitle,
             String(item.format || '').toUpperCase(),
             item.licenseCode,
@@ -417,7 +505,7 @@
           var tdAct = document.createElement('td');
           var btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = item.isDeleted ? 'btn-success' : 'btn-danger';
+          btn.className = item.isDeleted ? 'btn-success btn-sm' : 'btn-danger btn-sm';
           btn.textContent = item.isDeleted ? '復原' : '軟刪除';
           btn.addEventListener('click', async function () {
             try {
@@ -459,7 +547,7 @@
         filtered.forEach(function (file) {
           var tr = document.createElement('tr');
           var sizeMb = file.sizeBytes ? (file.sizeBytes / (1024 * 1024)).toFixed(2) + ' MB' : '0 MB';
-          [file.name, sizeMb, (file.updatedAt || '').slice(0, 19).replace('T', ' '), file.isTrashed ? '已軟刪除' : '可用'].forEach(function (txt) {
+          [file.name, sizeMb, formatTaipeiDisplay(file.updatedAt), file.isTrashed ? '已軟刪除' : '可用'].forEach(function (txt) {
             var td = document.createElement('td');
             td.textContent = txt;
             tr.appendChild(td);
@@ -477,7 +565,7 @@
           }
           var btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = file.isTrashed ? 'btn-success' : 'btn-danger';
+          btn.className = file.isTrashed ? 'btn-success btn-sm' : 'btn-danger btn-sm';
           btn.textContent = file.isTrashed ? '復原' : '軟刪除';
           btn.addEventListener('click', async function () {
             try {
@@ -507,9 +595,11 @@
         var token = document.getElementById('localTokenInput').value.trim();
         var badge = document.getElementById('localConnBadge');
         var step1Card = document.getElementById('step1Card');
+        var localDirPanel = document.getElementById('localDirPanel');
         if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(baseUrl) || !token) {
           state.localConnected = false;
           step1Card.classList.remove('ready');
+          localDirPanel.classList.add('hidden');
           badge.className = 'pill warn';
           badge.textContent = '尚未配對本機';
           if (!silent) showMsg(mainBanner, 'error', '請填寫正確本機網址與配對 Token');
@@ -517,28 +607,71 @@
           return false;
         }
         try {
-          var resp = await fetch(baseUrl + '/api/diagnostics', {
-            headers: { 'X-YT22-Token': token }
-          });
+          var resp = await fetch(baseUrl + '/api/diagnostics', { headers: { 'X-YT22-Token': token } });
           var data = await resp.json();
           if (!resp.ok || !data.ok) throw new Error(data.error || '驗證失敗');
+
+          var setResp = await fetch(baseUrl + '/api/settings', { headers: { 'X-YT22-Token': token } });
+          var setData = await setResp.json();
+          if (setResp.ok && setData.ok && setData.downloadSettings) {
+            document.getElementById('localDownloadDirInput').value = setData.downloadSettings.currentDownloadsDir;
+          }
+
           sessionStorage.setItem('yt22_local_token', token);
           state.localConnected = true;
           step1Card.classList.add('ready');
+          localDirPanel.classList.remove('hidden');
           badge.className = 'pill ok';
           badge.textContent = '✓ Step 1 已就緒 (' + (data.diagnostics.readyForMp3 ? 'MP4/MP3 就緒' : '僅檢視') + ')';
           setStepper(state.inspected ? 3 : 2);
-          if (!silent) showMsg(mainBanner, 'ok', 'Step 1 完成！已成功連線本機工作站，請繼續 Step 2 貼上 YouTube 網址。');
+          if (!silent) showMsg(mainBanner, 'ok', 'Step 1 完成！已連線本機工作站並載入下載位置設定。');
           return true;
         } catch (err) {
           state.localConnected = false;
           step1Card.classList.remove('ready');
+          localDirPanel.classList.add('hidden');
           badge.className = 'pill danger';
           badge.textContent = '連線失敗 (請確認已啟動 start-local.bat)';
           if (!silent) showMsg(mainBanner, 'error', '無法連線本機 Spoke：' + err.message);
           setStepper(1);
           return false;
         }
+      }
+
+      async function callLocalFileAction(endpoint) {
+        if (!state.lastCompletedRecord) return;
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        try {
+          var resp = await fetch(baseUrl + '/api/files/' + encodeURIComponent(state.lastCompletedRecord.recordId) + '/' + endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-YT22-Token': token },
+            body: '{}'
+          });
+          var data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || '執行失敗');
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      }
+
+      async function uploadLocalRecordToDrive(record, overrideName) {
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        var b64Resp = await fetch(baseUrl + '/api/file-base64/' + encodeURIComponent(record.recordId), {
+          headers: { 'X-YT22-Token': token }
+        });
+        var b64Data = await b64Resp.json();
+        if (!b64Resp.ok || !b64Data.ok) {
+          throw new Error(b64Data.error || '無法讀取本機檔案上傳');
+        }
+        var targetName = (overrideName || '').trim() || b64Data.filename;
+        return gasCall('uploadMediaToDriveFolder', state.sessionToken, {
+          filename: targetName,
+          ext: b64Data.ext,
+          videoId: record.videoId,
+          base64Data: b64Data.base64Data
+        });
       }
 
       document.getElementById('loginBtn').addEventListener('click', async function () {
@@ -578,6 +711,72 @@
         testLocalConnection(true);
       });
 
+      document.getElementById('pickFolderBtn').addEventListener('click', async function () {
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        try {
+          showMsg(mainBanner, 'info', '正在開啟 Windows 資料夾選擇視窗...');
+          var resp = await fetch(baseUrl + '/api/settings/pick-folder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-YT22-Token': token },
+            body: JSON.stringify({ remember: document.getElementById('rememberDirCheck').checked })
+          });
+          var data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || '選取資料夾失敗');
+          if (!data.cancelled && data.downloadSettings) {
+            document.getElementById('localDownloadDirInput').value = data.downloadSettings.currentDownloadsDir;
+            showMsg(mainBanner, 'ok', '已設定本機下載資料夾：' + data.downloadSettings.currentDownloadsDir);
+          }
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      document.getElementById('saveDirBtn').addEventListener('click', async function () {
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        try {
+          var resp = await fetch(baseUrl + '/api/settings/download-dir', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-YT22-Token': token },
+            body: JSON.stringify({
+              downloadDir: document.getElementById('localDownloadDirInput').value.trim(),
+              remember: document.getElementById('rememberDirCheck').checked
+            })
+          });
+          var data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || '儲存路徑失敗');
+          document.getElementById('localDownloadDirInput').value = data.downloadSettings.currentDownloadsDir;
+          showMsg(mainBanner, 'ok', '已更新本機下載資料夾：' + data.downloadSettings.currentDownloadsDir);
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      document.getElementById('resetDirBtn').addEventListener('click', async function () {
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        try {
+          var resp = await fetch(baseUrl + '/api/settings/download-dir', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-YT22-Token': token },
+            body: JSON.stringify({ resetToDefault: true })
+          });
+          var data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || '重設路徑失敗');
+          document.getElementById('localDownloadDirInput').value = data.downloadSettings.currentDownloadsDir;
+          showMsg(mainBanner, 'ok', '已恢復預設下載位置：' + data.downloadSettings.currentDownloadsDir);
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      customFilenameInput.addEventListener('input', function () { state.filenameEditedManually = true; });
+      document.getElementById('resetNameBtn').addEventListener('click', function () {
+        state.filenameEditedManually = false;
+        customFilenameInput.value = buildDefaultDisplayName();
+      });
+
       document.getElementById('inspectBtn').addEventListener('click', async function () {
         var url = document.getElementById('urlInput').value;
         try {
@@ -588,15 +787,16 @@
             return;
           }
           state.inspected = res.video;
+          state.filenameEditedManually = false;
           step3EmptyHint.classList.add('hidden');
+          completeActions.classList.remove('visible');
           document.getElementById('pvTitle').textContent = res.video.title;
           document.getElementById('pvChannel').textContent = res.video.channelTitle;
           document.getElementById('pvLicense').textContent = res.video.licenseLabel;
-          document.getElementById('pvFilename').textContent =
-            res.video.sanitizedTitle + '.' + document.getElementById('formatSelect').value;
+          customFilenameInput.value = buildDefaultDisplayName();
           previewArea.classList.remove('hidden');
           setStepper(3);
-          showMsg(mainBanner, 'ok', 'Step 2 完成！請點擊下方綠色「Step 3：開始下載 / 轉檔」按鈕。');
+          showMsg(mainBanner, 'ok', 'Step 2 完成！請確認分類與檔名後點擊綠色「Step 3」按鈕。');
         } catch (err) {
           showMsg(mainBanner, 'error', err.message);
         }
@@ -609,6 +809,7 @@
             url: state.inspected.canonicalUrl,
             videoId: state.inspected.videoId,
             title: state.inspected.title,
+            sanitizedFilename: customFilenameInput.value.trim(),
             format: document.getElementById('formatSelect').value,
             quality: document.getElementById('qualitySelect').value,
             licenseCode: state.inspected.licenseCode,
@@ -640,6 +841,7 @@
         stopPolling();
         var btn = document.getElementById('localBridgeBtn');
         btn.disabled = true;
+        completeActions.classList.remove('visible');
 
         try {
           sessionStorage.setItem('yt22_local_token', token);
@@ -650,13 +852,14 @@
               url: state.inspected.canonicalUrl,
               format: document.getElementById('formatSelect').value,
               quality: document.getElementById('qualitySelect').value,
+              category: state.selectedCategory,
+              customFilename: customFilenameInput.value.trim(),
+              downloadDir: document.getElementById('localDownloadDirInput').value.trim(),
               strictCcOnly: document.getElementById('strictCcCheck').checked
             })
           });
           var startData = await startResp.json();
-          if (!startResp.ok || !startData.ok) {
-            throw new Error(startData.error || '無法啟動本機任務');
-          }
+          if (!startResp.ok || !startData.ok) throw new Error(startData.error || '無法啟動本機任務');
 
           state.activeJobId = startData.job.jobId;
           renderProgress(startData.job);
@@ -667,35 +870,28 @@
                 headers: { 'X-YT22-Token': token }
               });
               var pollData = await pollResp.json();
-              if (!pollResp.ok || !pollData.ok) {
-                throw new Error(pollData.error || '查詢進度失敗');
-              }
+              if (!pollResp.ok || !pollData.ok) throw new Error(pollData.error || '查詢進度失敗');
               var job = pollData.job;
               renderProgress(job);
 
               if (job.status === 'completed') {
                 stopPolling();
+                state.lastCompletedRecord = job.record;
+                completedFileLabel.textContent = '本機儲存路徑：' + job.record.filePath;
+                manualCloudRenameInput.value = job.record.sanitizedFilename.replace(/\.(mp4|mp3)$/i, '');
+                completeActions.classList.add('visible');
+
                 var driveFileId = '';
                 if (document.getElementById('autoUploadDriveCheck').checked && job.record.fileSizeBytes <= 25 * 1024 * 1024) {
                   progressPhase.textContent = '正在同步上傳至 Drive「檔案存取區」...';
-                  var b64Resp = await fetch(baseUrl + '/api/file-base64/' + encodeURIComponent(job.record.recordId), {
-                    headers: { 'X-YT22-Token': token }
-                  });
-                  var b64Data = await b64Resp.json();
-                  if (b64Resp.ok && b64Data.ok) {
-                    var upRes = await gasCall('uploadMediaToDriveFolder', state.sessionToken, {
-                      filename: b64Data.filename,
-                      ext: b64Data.ext,
-                      videoId: state.inspected.videoId,
-                      base64Data: b64Data.base64Data
-                    });
-                    driveFileId = upRes.fileId || '';
-                  }
+                  var upRes = await uploadLocalRecordToDrive(job.record, customFilenameInput.value.trim());
+                  driveFileId = upRes.fileId || '';
                 }
                 await gasCall('appendTaskLog', state.sessionToken, {
                   url: state.inspected.canonicalUrl,
                   videoId: state.inspected.videoId,
                   title: state.inspected.title,
+                  sanitizedFilename: job.record.sanitizedFilename,
                   format: document.getElementById('formatSelect').value,
                   quality: document.getElementById('qualitySelect').value,
                   licenseCode: job.record.licenseCode,
@@ -725,6 +921,21 @@
         }
       });
 
+      document.getElementById('openFolderDoneBtn').addEventListener('click', function () { callLocalFileAction('reveal'); });
+      document.getElementById('playNativeDoneBtn').addEventListener('click', function () { callLocalFileAction('open'); });
+
+      document.getElementById('manualCloudUploadBtn').addEventListener('click', async function () {
+        if (!state.lastCompletedRecord) return;
+        try {
+          showMsg(mainBanner, 'info', '正在以指定檔名上傳至 Drive 檔案存取區...');
+          var upRes = await uploadLocalRecordToDrive(state.lastCompletedRecord, manualCloudRenameInput.value.trim());
+          showMsg(mainBanner, 'ok', '已成功上傳至 Drive 檔案存取區：' + upRes.fileName);
+          await refreshDriveFiles();
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
       cancelJobBtn.addEventListener('click', async function () {
         if (!state.activeJobId) return;
         var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
@@ -745,6 +956,13 @@
         }
       });
 
+      document.getElementById('deviceFileInput').addEventListener('change', function () {
+        var f = this.files && this.files[0];
+        if (f) {
+          document.getElementById('deviceUploadNameInput').value = f.name.replace(/\.[^.]+$/, '');
+        }
+      });
+
       document.getElementById('deviceUploadBtn').addEventListener('click', function () {
         var input = document.getElementById('deviceFileInput');
         var file = input.files && input.files[0];
@@ -757,6 +975,7 @@
           return;
         }
         var ext = (file.name.split('.').pop() || '').toLowerCase();
+        var customName = document.getElementById('deviceUploadNameInput').value.trim() || file.name;
         var reader = new FileReader();
         reader.onload = async function () {
           try {
@@ -764,12 +983,13 @@
             var base64Data = resStr.indexOf(',') !== -1 ? resStr.split(',')[1] : resStr;
             showMsg(mainBanner, 'info', '正在上傳至 Drive「檔案存取區」...');
             var upRes = await gasCall('uploadMediaToDriveFolder', state.sessionToken, {
-              filename: file.name,
+              filename: customName,
               ext: ext,
               base64Data: base64Data
             });
             showMsg(mainBanner, 'ok', '已成功上傳至檔案存取區：' + upRes.fileName);
             input.value = '';
+            document.getElementById('deviceUploadNameInput').value = '';
             await refreshDriveFiles();
           } catch (err) {
             showMsg(mainBanner, 'error', err.message);
@@ -795,6 +1015,7 @@
 
       function syncGasQualityOptions() {
         var fmt = document.getElementById('formatSelect').value;
+        extSuffixBadge.textContent = '.' + fmt;
         var qSel = document.getElementById('qualitySelect');
         qSel.textContent = '';
         var opts = fmt === 'mp3'
@@ -815,12 +1036,11 @@
           qSel.appendChild(el);
         });
         qSel.selectedIndex = 1;
-        if (state.inspected) {
-          document.getElementById('pvFilename').textContent = state.inspected.sanitizedTitle + '.' + fmt;
-        }
       }
+
       document.getElementById('formatSelect').addEventListener('change', syncGasQualityOptions);
       syncGasQualityOptions();
+      renderCategoryPills();
 
       var savedToken = sessionStorage.getItem('yt22_local_token');
       if (savedToken) {

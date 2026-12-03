@@ -2,6 +2,7 @@
 node_modules/
 .clasp.json
 local-app/.local-token
+local-app/config.json
 local-app/downloads/
 local-app/trash/
 local-app/logs/

@@ -5,6 +5,8 @@ const assert = require('node:assert/strict');
 const {
   parseYouTubeUrl,
   sanitizeFilename,
+  buildCategorizedFilename,
+  formatTaipeiDateTime,
   escapeHtml,
   sanitizeCsvCell,
   validateConversionOptions,
@@ -88,4 +90,24 @@ test('classifyLicense distinguishes Creative Commons from standard license', () 
   assert.equal(classifyLicense('Creative Commons Attribution license (reuse allowed)').isCreativeCommons, true);
   assert.equal(classifyLicense('youtube').isCreativeCommons, false);
   assert.equal(classifyLicense('').code, 'unknown');
+});
+
+test('buildCategorizedFilename prepends category tag without double prefixing', () => {
+  assert.equal(
+    buildCategorizedFilename('必聽新歌 / 華語排行', '國語流行', 'dQw4w9WgXcQ'),
+    '[國語流行] 必聽新歌 _ 華語排行'
+  );
+  assert.equal(
+    buildCategorizedFilename('[國語流行] 必聽新歌', '國語流行', 'dQw4w9WgXcQ'),
+    '[國語流行] 必聽新歌'
+  );
+  assert.equal(
+    buildCategorizedFilename('純原片名', '無分類', 'dQw4w9WgXcQ'),
+    '純原片名'
+  );
+});
+
+test('formatTaipeiDateTime converts UTC ISO strings to Asia/Taipei (UTC+8)', () => {
+  assert.equal(formatTaipeiDateTime('2026-12-03T05:58:05.000Z'), '2026-12-03 13:58:05');
+  assert.equal(formatTaipeiDateTime('2026-12-03T20:10:00.000Z'), '2026-12-04 04:10:00');
 });

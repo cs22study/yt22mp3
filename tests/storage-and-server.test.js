@@ -6,7 +6,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
-const { LocalStorage, resolveInsideDir } = require('../local-app/storage');
+const { LocalStorage, resolveInsideDir, validateCustomDownloadDir } = require('../local-app/storage');
 const { MediaEngine, resolveBinaryPath, parseProgressLine } = require('../local-app/media-engine');
 const { createApp } = require('../local-app/server');
 
@@ -270,6 +270,105 @@ test('parseProgressLine extracts yt-dlp download percentage, speed, ETA, and FFm
   assert.equal(conv.percent, 96);
 
   assert.equal(parseProgressLine('random debug line'), null);
+});
+
+test('Custom download folder, category prefixing, custom filename, Range playback, and reveal/open APIs work securely', async () => {
+  const tmpDir = makeTempDir();
+  const customDir = path.join(tmpDir, 'MyMusicLibrary');
+  const shellCalls = [];
+
+  assert.throws(() => validateCustomDownloadDir('C:\\Windows\\System32'));
+  assert.throws(() => validateCustomDownloadDir('C:\\'));
+
+  const mockRunner = async (_bin, args) => {
+    if (args.includes('--version') || args.includes('-version')) {
+      return { code: 0, stdout: 'mock-2026', stderr: '' };
+    }
+    if (args.includes('--dump-single-json')) {
+      return {
+        code: 0,
+        stdout: JSON.stringify({
+          title: '原片名測試',
+          uploader: 'Tester',
+          duration: 60,
+          license: 'youtube'
+        }),
+        stderr: ''
+      };
+    }
+    const outIdx = args.indexOf('-o');
+    if (outIdx !== -1) {
+      const finalFile = args[outIdx + 1].replace('.%(ext)s', '.mp3');
+      fs.writeFileSync(finalFile, '0123456789ABCDEF');
+      return { code: 0, stdout: '100%', stderr: '' };
+    }
+    return { code: 1, stdout: '', stderr: 'err' };
+  };
+
+  const app = createApp({
+    baseDir: tmpDir,
+    port: 0,
+    mediaEngine: new MediaEngine({ runner: mockRunner }),
+    folderPicker: async () => customDir,
+    shellOpener: (action, filePath) => shellCalls.push({ action, filePath })
+  });
+
+  const info = await app.listen(0);
+  try {
+    // Pick custom folder & persist to config.json
+    const pickRes = await httpRequest(info.port, 'POST', '/api/settings/pick-folder', {
+      'X-YT22-Token': info.token
+    }, { remember: true });
+    assert.equal(pickRes.status, 200);
+    assert.equal(pickRes.json.downloadSettings.currentDownloadsDir, customDir);
+    assert.equal(pickRes.json.downloadSettings.isCustomDir, true);
+
+    // Download with category + custom filename
+    const dlRes = await httpRequest(info.port, 'POST', '/api/download', {
+      'X-YT22-Token': info.token
+    }, {
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      format: 'mp3',
+      quality: '192',
+      category: '動漫音樂',
+      customFilename: '[動漫音樂] 自訂主題曲'
+    });
+    assert.equal(dlRes.status, 200);
+    assert.equal(dlRes.json.record.sanitizedFilename, '[動漫音樂] 自訂主題曲.mp3');
+    assert.equal(path.dirname(dlRes.json.record.filePath), customDir);
+    const recId = dlRes.json.record.recordId;
+
+    // Range streaming check (206 Partial Content)
+    const rangeRes = await httpRequest(info.port, 'GET', `/api/file/${recId}?inline=1`, {
+      'X-YT22-Token': info.token,
+      Range: 'bytes=0-3'
+    });
+    assert.equal(rangeRes.status, 206);
+    assert.equal(rangeRes.raw, '0123');
+
+    // Reveal & open actions
+    const revRes = await httpRequest(info.port, 'POST', `/api/files/${recId}/reveal`, {
+      'X-YT22-Token': info.token
+    }, {});
+    assert.equal(revRes.status, 200);
+    const openRes = await httpRequest(info.port, 'POST', `/api/files/${recId}/open`, {
+      'X-YT22-Token': info.token
+    }, {});
+    assert.equal(openRes.status, 200);
+    assert.equal(shellCalls.length, 2);
+    assert.equal(shellCalls[0].action, 'reveal');
+    assert.equal(shellCalls[1].action, 'open');
+
+    // Reset download dir back to default
+    const resetRes = await httpRequest(info.port, 'POST', '/api/settings/download-dir', {
+      'X-YT22-Token': info.token
+    }, { resetToDefault: true });
+    assert.equal(resetRes.status, 200);
+    assert.equal(resetRes.json.downloadSettings.isCustomDir, false);
+  } finally {
+    await app.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });
 
 test('resolveBinaryPath finds WinGet Packages executables even when PATH is stale', () => {
