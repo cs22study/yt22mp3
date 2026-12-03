@@ -32,6 +32,10 @@
   - **改善網頁呼叫檔案總管**：將 `openShellImpl` (`reveal` / `openDir`) 改為透過 `-EncodedCommand` 呼叫 Windows `Shell.Application` COM + Win32 `AllowSetForegroundWindow` / `SetForegroundWindow`，支援含中文、逗號與表情符號檔名並強制將視窗拉至前景；同步修正 `defaultPickWindowsFolder` 視窗前景鎖定問題，並於 Step 1 新增「📂 開啟目前資料夾」按鈕 (`POST /api/settings/open-folder`)。
   - **突破 25MB 雲端上傳限制**：於 `gas/Storage.gs` 新增 `prepareDriveResumableUpload`（支援大檔授權至鎖定 `ALLOWED_DRIVE_FOLDER_ID`，上限 1GB），於 `local-app/server.js` 開放 `Range` CORS 標頭，並在 `gas/Index.html` 實作 Google Drive v3 **4 MiB 分塊斷點續傳**，超過 15MB 之大型 MP3 / MP4（如 86MB–123MB 長音樂檔）皆可自動同步或手動分段上傳並顯示即時百分比。
   - 完成 26 項自動化單元與整合測試（`node --test tests/*.test.js` 全數 `26/26` 通過）。
+- [x] **Windows `.bat` CRLF 編碼與開機使用手冊 (`docs/USER_MANUAL.md`)**
+  - 修正所有 `.bat` / `.vbs` 檔原為 Unix `LF` 換行搭配 `chcp 65001` 導致 `cmd.exe` 位元偏移錯亂的致命錯誤，全面轉為 Windows `CRLF`（無 BOM）並新增 `.gitattributes` 鎖定 `eol=crlf`。
+  - 移除 `restart-local.bat` 內會於重新導向輸入時報錯的 `timeout`，實測 `cmd /c "restart-local.bat --nopause /noopen"` 與 PowerShell `.\restart-local.bat --nopause /noopen` 皆成功啟動並通過 `/api/bootstrap` 檢查。
+  - 建立完整日常與重開機操作手冊 `docs/USER_MANUAL.md`。
 
 ---
 

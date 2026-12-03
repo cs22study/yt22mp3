@@ -22,4 +22,4 @@ node local-app/server.js
 node --test tests/*.test.js
 ```
 
-詳細說明請參閱 [ARCHITECTURE_EVALUATION.md](docs/ARCHITECTURE_EVALUATION.md)、[SECURITY_AND_RECOVERY.md](docs/SECURITY_AND_RECOVERY.md)、[HANDOFF_LOG.md](docs/HANDOFF_LOG.md) 與 [TODO_LIST.md](docs/TODO_LIST.md)。
+詳細說明請參閱 [USER_MANUAL.md](docs/USER_MANUAL.md)（日常使用與重開機操作手冊）、[ARCHITECTURE_EVALUATION.md](docs/ARCHITECTURE_EVALUATION.md)、[SECURITY_AND_RECOVERY.md](docs/SECURITY_AND_RECOVERY.md)、[HANDOFF_LOG.md](docs/HANDOFF_LOG.md) 與 [TODO_LIST.md](docs/TODO_LIST.md)。

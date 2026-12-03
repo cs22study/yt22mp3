@@ -12,7 +12,7 @@ if /i "%~1"=="--console" (
   goto :eof
 )
 
-wscript.exe //nologo "%~dp0start-local-silent.vbs" %1
+wscript.exe //nologo "%~dp0start-local-silent.vbs" %*
 
 echo.
 echo ============================================================
