@@ -92,13 +92,14 @@
             <option value="mp4">MP4 影片</option>
             <option value="mp3">MP3 音樂</option>
           </select>
-          <select id="qualitySelect">
-            <option value="720">720p / 192kbps</option>
-            <option value="1080">1080p / 320kbps</option>
-            <option value="480">480p / 128kbps</option>
-          </select>
+          <select id="qualitySelect"></select>
           <button id="inspectBtn" class="btn-primary" type="button">雲端解析授權</button>
         </div>
+
+        <label style="display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:0.86rem;">
+          <input id="strictCcCheck" type="checkbox" checked />
+          <span><strong>嚴格無限制版權模式</strong>：僅允許下載標示 Creative Commons (CC BY) 之影片</span>
+        </label>
 
         <div id="mainBanner" class="banner"></div>
 
@@ -114,13 +115,17 @@
       </section>
 
       <section class="card">
-        <h2 class="card-title">2. 本機 Spoke 連線設定 (選用)</h2>
+        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
+          <h2 class="card-title" style="margin:0;">2. 本機 Spoke 連線設定 (選用)</h2>
+          <span id="localConnBadge" class="pill warn">尚未配對本機</span>
+        </div>
         <p style="color:var(--muted); font-size:0.86rem; margin-top:0;">
-          Google Apps Script 雲端沙盒無法直接執行 FFmpeg 與突破 50MB 串流限制；啟動本機 <code>npm start</code> 後貼上視窗顯示的配對 Token，即可從此 GAS 網頁直接觸發本機 MP4/MP3 轉檔並同步寫入雲端與本機記錄檔。
+          Google Apps Script 雲端沙盒無法直接執行 FFmpeg 與突破 50MB 串流限制；請先啟動本機 <code>start-local.bat</code>，於本機網頁 <code>http://127.0.0.1:3456</code> 點擊右上角「複製 GAS 配對 Token」貼到下方欄位並測試連線。
         </p>
         <div class="row">
           <input id="localUrlInput" type="text" value="http://127.0.0.1:3456" style="flex:1 1 200px;" />
           <input id="localTokenInput" type="password" placeholder="貼上本機 X-YT22-Token" style="flex:1 1 240px;" />
+          <button id="testLocalBtn" class="btn-primary" type="button">測試本機連線</button>
         </div>
         <label style="display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:0.86rem;">
           <input id="autoUploadDriveCheck" type="checkbox" checked />
@@ -417,10 +422,11 @@
           return;
         }
         if (!token) {
-          showMsg(mainBanner, 'error', '請先輸入本機 Spoke 的配對 Token');
+          showMsg(mainBanner, 'error', '請先於下方「2. 本機 Spoke 連線設定」貼上本機配對 Token（可於 http://127.0.0.1:3456 右上角一鍵複製）');
           return;
         }
         try {
+          sessionStorage.setItem('yt22_local_token', token);
           showMsg(mainBanner, 'info', '正在呼叫本機 Spoke 下載與轉檔...');
           var resp = await fetch(baseUrl + '/api/download', {
             method: 'POST',
@@ -432,7 +438,7 @@
               url: state.inspected.canonicalUrl,
               format: document.getElementById('formatSelect').value,
               quality: document.getElementById('qualitySelect').value,
-              strictCcOnly: true
+              strictCcOnly: document.getElementById('strictCcCheck').checked
             })
           });
           var data = await resp.json();
@@ -535,6 +541,68 @@
       document.getElementById('tabTrashBtn').addEventListener('click', function () {
         state.showTrash = true;
         refreshLogs();
+      });
+
+      function syncGasQualityOptions() {
+        var fmt = document.getElementById('formatSelect').value;
+        var qSel = document.getElementById('qualitySelect');
+        qSel.textContent = '';
+        var opts = fmt === 'mp3'
+          ? [
+              { value: '320', label: '320 kbps (高音質)' },
+              { value: '192', label: '192 kbps (標準建議)' },
+              { value: '128', label: '128 kbps (輕量)' }
+            ]
+          : [
+              { value: '1080', label: '1080p Full HD' },
+              { value: '720', label: '720p HD (標準建議)' },
+              { value: '480', label: '480p 輕量' }
+            ];
+        opts.forEach(function (o) {
+          var el = document.createElement('option');
+          el.value = o.value;
+          el.textContent = o.label;
+          qSel.appendChild(el);
+        });
+        qSel.selectedIndex = 1;
+        if (state.inspected) {
+          document.getElementById('pvFilename').textContent = state.inspected.sanitizedTitle + '.' + fmt;
+        }
+      }
+      document.getElementById('formatSelect').addEventListener('change', syncGasQualityOptions);
+      syncGasQualityOptions();
+
+      var savedToken = sessionStorage.getItem('yt22_local_token');
+      if (savedToken) {
+        document.getElementById('localTokenInput').value = savedToken;
+      }
+
+      document.getElementById('testLocalBtn').addEventListener('click', async function () {
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        var badge = document.getElementById('localConnBadge');
+        if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(baseUrl) || !token) {
+          badge.className = 'pill danger';
+          badge.textContent = '請填妥網址與 Token';
+          return;
+        }
+        try {
+          var resp = await fetch(baseUrl + '/api/diagnostics', {
+            headers: { 'X-YT22-Token': token }
+          });
+          var data = await resp.json();
+          if (!resp.ok || !data.ok) {
+            throw new Error(data.error || '驗證失敗');
+          }
+          sessionStorage.setItem('yt22_local_token', token);
+          badge.className = 'pill ok';
+          badge.textContent = '已連線本機 (' + (data.diagnostics.readyForMp3 ? 'MP4/MP3 就緒' : '僅檢視') + ')';
+          showMsg(mainBanner, 'ok', '已成功配對本機 Spoke！Token 已暫存於本次瀏覽器工作階段。');
+        } catch (err) {
+          badge.className = 'pill danger';
+          badge.textContent = '連線失敗';
+          showMsg(mainBanner, 'error', '無法連線本機 Spoke：' + err.message);
+        }
       });
 
       gasCall('getAppBootstrap').then(function (boot) {

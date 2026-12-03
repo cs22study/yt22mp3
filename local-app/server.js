@@ -105,6 +105,7 @@ function applySecurityHeaders(res, originHeader, port) {
     res.setHeader('Access-Control-Allow-Origin', originHeader);
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-YT22-Token');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Private-Network', 'true');
     res.setHeader('Vary', 'Origin');
   }
 }

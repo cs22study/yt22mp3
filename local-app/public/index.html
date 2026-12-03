@@ -235,6 +235,7 @@
         <span id="badgeYtdlp" class="pill warn">檢測 yt-dlp...</span>
         <span id="badgeFfmpeg" class="pill warn">檢測 ffmpeg...</span>
         <span id="badgeSecurity" class="pill ok">CSRF Token 已鎖定</span>
+        <button id="copyTokenBtn" class="btn-secondary" type="button" style="padding:5px 12px; border-radius:999px; font-size:0.8rem;">複製 GAS 配對 Token</button>
       </div>
     </header>
 
@@ -614,6 +615,18 @@
       formatSelect.addEventListener('change', populateQualityOptions);
       inspectBtn.addEventListener('click', handleInspect);
       downloadBtn.addEventListener('click', handleDownload);
+      document.getElementById('copyTokenBtn').addEventListener('click', async function () {
+        if (!state.token) {
+          showBanner('error', '尚未取得配對 Token，請重新整理頁面。');
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(state.token);
+          showBanner('ok', '已複製本機配對 Token！請切換至 GAS Cloud Hub 貼入「貼上本機 X-YT22-Token」欄位。');
+        } catch (_err) {
+          window.prompt('請手動複製下方本機配對 Token：', state.token);
+        }
+      });
       document.getElementById('refreshLogsBtn').addEventListener('click', loadLogs);
       document.getElementById('exportCsvBtn').addEventListener('click', function () {
         window.location.href = '/api/logs/csv?token=' + encodeURIComponent(state.token);

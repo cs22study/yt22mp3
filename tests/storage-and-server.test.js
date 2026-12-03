@@ -145,7 +145,14 @@ test('Local HTTP Server enforces CSRF/Origin/Token security and full CC download
     const unauthRes = await httpRequest(info.port, 'GET', '/api/logs');
     assert.equal(unauthRes.status, 401);
 
-    // 3. Cross-origin GAS bootstrap does not expose localToken
+    // 3. Cross-origin GAS bootstrap does not expose localToken & preflight allows Private Network Access
+    const pnaRes = await httpRequest(info.port, 'OPTIONS', '/api/download', {
+      Origin: 'https://n-abc-script.googleusercontent.com',
+      'Access-Control-Request-Private-Network': 'true'
+    });
+    assert.equal(pnaRes.status, 204);
+    assert.equal(pnaRes.headers['access-control-allow-private-network'], 'true');
+
     const gasBoot = await httpRequest(info.port, 'GET', '/api/bootstrap', {
       Origin: 'https://script.google.com'
     });
