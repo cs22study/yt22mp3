@@ -226,6 +226,30 @@
               </div>
             </div>
           </div>
+
+          <details id="cookiesDetails" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
+            <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.84rem; color:var(--muted);">
+              <span>🔑 進階驗證選項（選用）：自訂本機 <code>cookies.txt</code></span>
+              <span id="cookiesStatusBadge" class="pill warn">未啟用</span>
+            </summary>
+            <div style="margin-top:8px; font-size:0.8rem; color:var(--muted); line-height:1.5;">
+              僅在 YouTube 觸發「Sign in to confirm you're not a bot」時選用。檔案<strong>只會傳送並儲存於您自己的本機 Spoke (127.0.0.1)</strong>，絕不經過或儲存於 Google Apps Script / Drive。
+            </div>
+            <label style="display:flex; align-items:center; gap:8px; margin-top:8px; color:var(--muted); font-size:0.84rem;">
+              <input id="cookiesEnabledCheck" type="checkbox" />
+              <span><strong>啟用本機 cookies.txt</strong>（傳遞 <code>--cookies</code> 給 yt-dlp）</span>
+            </label>
+            <div class="row" style="margin-top:8px;">
+              <input id="cookiesFileInput" type="file" accept=".txt" style="flex:1 1 240px; padding:7px 10px; font-size:0.82rem;" />
+              <button id="uploadCookiesBtn" class="btn-primary btn-sm" type="button">匯入至本機 Spoke</button>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <input id="cookiesPathInput" type="text" style="flex:1 1 260px; font-size:0.82rem;" placeholder="或貼上電腦既有 cookies.txt 完整路徑..." />
+              <button id="saveCookiesPathBtn" class="btn-secondary btn-sm" type="button">套用路徑</button>
+              <button id="clearCookiesBtn" class="btn-danger btn-sm" type="button">停用並清除</button>
+            </div>
+            <div id="cookiesMetaInfo" style="margin-top:6px; font-size:0.8rem; color:var(--muted); word-break:break-all;">尚未設定本機 cookies.txt</div>
+          </details>
         </div>
       </section>
 
@@ -661,8 +685,13 @@
 
           var setResp = await fetch(baseUrl + '/api/settings', { headers: { 'X-YT22-Token': token } });
           var setData = await setResp.json();
-          if (setResp.ok && setData.ok && setData.downloadSettings) {
-            document.getElementById('localDownloadDirInput').value = setData.downloadSettings.currentDownloadsDir;
+          if (setResp.ok && setData.ok) {
+            if (setData.downloadSettings) {
+              document.getElementById('localDownloadDirInput').value = setData.downloadSettings.currentDownloadsDir;
+            }
+            if (setData.cookiesSettings) {
+              renderCookiesSettings(setData.cookiesSettings);
+            }
           }
 
           sessionStorage.setItem('yt22_local_token', token);
@@ -899,6 +928,97 @@
           if (!resp.ok || !data.ok) throw new Error(data.error || '重設路徑失敗');
           document.getElementById('localDownloadDirInput').value = data.downloadSettings.currentDownloadsDir;
           showMsg(mainBanner, 'ok', '已恢復預設下載位置：' + data.downloadSettings.currentDownloadsDir);
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      function renderCookiesSettings(cs) {
+        var badge = document.getElementById('cookiesStatusBadge');
+        var chk = document.getElementById('cookiesEnabledCheck');
+        var pathInput = document.getElementById('cookiesPathInput');
+        var meta = document.getElementById('cookiesMetaInfo');
+        if (!cs) return;
+        chk.checked = Boolean(cs.enabled);
+        pathInput.value = cs.mode === 'path' && cs.maskedPath ? cs.maskedPath : '';
+        if (cs.enabled && cs.valid) {
+          badge.className = 'pill ok';
+          badge.textContent = '已啟用 (' + (cs.cookieEntryCount || 0) + ' 筆)';
+        } else if (cs.enabled && !cs.valid) {
+          badge.className = 'pill danger';
+          badge.textContent = '檔案異常';
+        } else if (cs.fileExists && cs.valid) {
+          badge.className = 'pill warn';
+          badge.textContent = '已保存・暫停中';
+        } else {
+          badge.className = 'pill warn';
+          badge.textContent = '未啟用';
+        }
+        var parts = [];
+        if (cs.fileName) parts.push('檔案：' + cs.fileName);
+        if (cs.maskedPath) parts.push('位置：' + cs.maskedPath);
+        if (cs.cookieEntryCount) parts.push('有效項目：' + cs.cookieEntryCount + ' 筆');
+        if (cs.updatedAt) parts.push('更新時間：' + cs.updatedAt);
+        if (cs.warning) parts.push('⚠ ' + cs.warning);
+        meta.textContent = parts.length ? parts.join(' ｜ ') : '尚未設定本機 cookies.txt';
+      }
+
+      async function postLocalCookiesSetting(payload) {
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        var resp = await fetch(baseUrl + '/api/settings/cookies', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-YT22-Token': token },
+          body: JSON.stringify(payload)
+        });
+        var data = await resp.json();
+        if (!resp.ok || !data.ok) throw new Error(data.error || '更新本機 Cookie 設定失敗');
+        renderCookiesSettings(data.cookiesSettings);
+        return data.cookiesSettings;
+      }
+
+      document.getElementById('cookiesEnabledCheck').addEventListener('change', async function (e) {
+        try {
+          await postLocalCookiesSetting({ action: 'toggle', enabled: e.target.checked });
+          showMsg(mainBanner, 'ok', e.target.checked ? '已啟用本機 cookies.txt 驗證。' : '已暫停使用本機 cookies.txt。');
+        } catch (err) {
+          e.target.checked = !e.target.checked;
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      document.getElementById('uploadCookiesBtn').addEventListener('click', async function () {
+        var fileInput = document.getElementById('cookiesFileInput');
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) {
+          showMsg(mainBanner, 'error', '請先選擇本機的 cookies.txt 檔案');
+          return;
+        }
+        try {
+          var text = await file.text();
+          await postLocalCookiesSetting({ action: 'upload', content: text });
+          fileInput.value = '';
+          showMsg(mainBanner, 'ok', '已將 cookies.txt 儲存至本機 Spoke 並啟用（未經雲端）。');
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      document.getElementById('saveCookiesPathBtn').addEventListener('click', async function () {
+        var filePath = document.getElementById('cookiesPathInput').value.trim();
+        try {
+          await postLocalCookiesSetting({ action: 'setPath', filePath: filePath });
+          showMsg(mainBanner, 'ok', '已套用本機 cookies.txt 路徑並啟用。');
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      document.getElementById('clearCookiesBtn').addEventListener('click', async function () {
+        try {
+          await postLocalCookiesSetting({ action: 'clear' });
+          document.getElementById('cookiesFileInput').value = '';
+          showMsg(mainBanner, 'ok', '已停用並清除本機託管的 cookies.txt。');
         } catch (err) {
           showMsg(mainBanner, 'error', err.message);
         }

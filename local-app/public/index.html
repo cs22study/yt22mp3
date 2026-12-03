@@ -272,6 +272,30 @@
         </div>
       </div>
 
+      <details id="cookiesDetails" class="dir-box" style="margin-top:12px;">
+        <summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.86rem; color:var(--muted);">
+          <span>🔑 進階驗證選項（選用）：自訂本機 <code>cookies.txt</code></span>
+          <span id="cookiesStatusBadge" class="pill warn">未啟用</span>
+        </summary>
+        <div style="margin-top:10px; font-size:0.82rem; color:var(--muted); line-height:1.5;">
+          僅在 YouTube 觸發「Sign in to confirm you're not a bot」時選用。您的 Cookie 檔案<strong>只儲存於本機電腦 (127.0.0.1)</strong>，絕不上傳雲端或寫入紀錄檔。
+        </div>
+        <label class="toggle-row" style="margin-top:10px;">
+          <input id="cookiesEnabledCheck" type="checkbox" />
+          <span><strong>啟用本機 cookies.txt</strong>（傳遞 <code>--cookies</code> 給 yt-dlp）</span>
+        </label>
+        <div class="row" style="margin-top:10px;">
+          <input id="cookiesFileInput" type="file" accept=".txt" style="flex:1 1 260px; padding:7px 10px; font-size:0.84rem;" />
+          <button id="uploadCookiesBtn" class="btn-step1 btn-sm" type="button">匯入 cookies.txt 至本機</button>
+        </div>
+        <div class="row" style="margin-top:8px;">
+          <input id="cookiesPathInput" type="text" style="flex:1 1 280px; font-size:0.84rem;" placeholder="或貼上電腦既有 Netscape cookies.txt 完整路徑..." />
+          <button id="saveCookiesPathBtn" class="btn-secondary btn-sm" type="button">套用路徑</button>
+          <button id="clearCookiesBtn" class="btn-danger btn-sm" type="button">停用並清除</button>
+        </div>
+        <div id="cookiesMetaInfo" class="meta-line" style="margin-top:8px;">尚未設定本機 cookies.txt</div>
+      </details>
+
       <label class="toggle-row">
         <input id="strictCcCheckbox" type="checkbox" />
         <span><strong>嚴格無限制版權模式</strong>：勾選後僅允許下載明確標示 Creative Commons (CC BY) 之影片（預設為個人設備離線自用模式）</span>
@@ -979,6 +1003,99 @@
         }
       });
 
+      function renderCookiesSettings(cs) {
+        var badge = document.getElementById('cookiesStatusBadge');
+        var chk = document.getElementById('cookiesEnabledCheck');
+        var pathInput = document.getElementById('cookiesPathInput');
+        var meta = document.getElementById('cookiesMetaInfo');
+        if (!cs) return;
+        chk.checked = Boolean(cs.enabled);
+        pathInput.value = cs.mode === 'path' && cs.maskedPath ? cs.maskedPath : '';
+        if (cs.enabled && cs.valid) {
+          badge.className = 'pill ok';
+          badge.textContent = '已啟用 (' + (cs.cookieEntryCount || 0) + ' 筆)';
+        } else if (cs.enabled && !cs.valid) {
+          badge.className = 'pill danger';
+          badge.textContent = '檔案異常';
+        } else if (cs.fileExists && cs.valid) {
+          badge.className = 'pill warn';
+          badge.textContent = '已保存・暫停中';
+        } else {
+          badge.className = 'pill warn';
+          badge.textContent = '未啟用';
+        }
+        var parts = [];
+        if (cs.fileName) parts.push('檔案：' + cs.fileName);
+        if (cs.maskedPath) parts.push('位置：' + cs.maskedPath);
+        if (cs.cookieEntryCount) parts.push('有效項目：' + cs.cookieEntryCount + ' 筆');
+        if (cs.updatedAt) parts.push('更新時間：' + cs.updatedAt);
+        if (cs.warning) parts.push('⚠ ' + cs.warning);
+        meta.textContent = parts.length ? parts.join(' ｜ ') : '尚未設定本機 cookies.txt';
+      }
+
+      document.getElementById('cookiesEnabledCheck').addEventListener('change', async function (e) {
+        try {
+          var data = await apiFetch('/api/settings/cookies', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'toggle', enabled: e.target.checked })
+          });
+          renderCookiesSettings(data.cookiesSettings);
+          showBanner('ok', e.target.checked ? '已啟用本機 cookies.txt 驗證。' : '已暫停使用本機 cookies.txt。');
+        } catch (err) {
+          e.target.checked = !e.target.checked;
+          showBanner('error', err.message);
+        }
+      });
+
+      document.getElementById('uploadCookiesBtn').addEventListener('click', async function () {
+        var fileInput = document.getElementById('cookiesFileInput');
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) {
+          showBanner('error', '請先選擇本機的 cookies.txt 檔案');
+          return;
+        }
+        try {
+          var text = await file.text();
+          var data = await apiFetch('/api/settings/cookies', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'upload', content: text })
+          });
+          renderCookiesSettings(data.cookiesSettings);
+          fileInput.value = '';
+          showBanner('ok', '已將 cookies.txt 安全儲存於本機工作站並啟用。');
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      });
+
+      document.getElementById('saveCookiesPathBtn').addEventListener('click', async function () {
+        var filePath = document.getElementById('cookiesPathInput').value.trim();
+        try {
+          var data = await apiFetch('/api/settings/cookies', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'setPath', filePath: filePath })
+          });
+          renderCookiesSettings(data.cookiesSettings);
+          showBanner('ok', '已套用本機 cookies.txt 路徑並啟用。');
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      });
+
+      document.getElementById('clearCookiesBtn').addEventListener('click', async function () {
+        try {
+          var data = await apiFetch('/api/settings/cookies', {
+            method: 'POST',
+            body: JSON.stringify({ action: 'clear' })
+          });
+          renderCookiesSettings(data.cookiesSettings);
+          document.getElementById('cookiesFileInput').value = '';
+          showBanner('ok', '已停用並清除本機託管的 cookies.txt。');
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      });
+
       customFilenameInput.addEventListener('input', function () { state.filenameEditedManually = true; });
       document.getElementById('resetNameBtn').addEventListener('click', function () {
         state.filenameEditedManually = false;
@@ -1055,6 +1172,9 @@
           renderDiagnostics(boot.diagnostics);
           if (boot.downloadSettings) {
             downloadDirInput.value = boot.downloadSettings.currentDownloadsDir;
+          }
+          if (boot.cookiesSettings) {
+            renderCookiesSettings(boot.cookiesSettings);
           }
           logPathHint.textContent = '本機記錄檔路徑：' + boot.paths.jsonlPath + '（同步匯出：' + boot.paths.csvPath + '）';
           await loadLogs();

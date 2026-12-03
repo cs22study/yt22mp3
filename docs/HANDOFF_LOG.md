@@ -6,15 +6,15 @@
 | :--- | :--- | :--- | :--- |
 | **Shared Core** | `shared/validation.js`, `shared/s2t.js` | YouTube 網址白名單解析、離線簡體轉繁體 (`S2T`)、分類前綴與原片名檔名清理、XSS 轉義、CSV 公式注入防護、台北時間轉換 | 已完成並通過測試 |
 | **Cloud Hub (GAS)** | `gas/S2T.gs`, `gas/Security.gs`, `gas/Storage.gs`, `gas/Code.gs`, `gas/Index.html`, `gas/appsscript.json`, `gas/.clasp.json.example` | Google 白名單帳號鎖定、加鹽 SHA-256 雲端密碼驗證、簡體轉繁體片名、YouTube Data API v3 / oEmbed 檢查、Sheets 軟刪除、Drive 檔案存取區與 CSV 備份 | 已完成並通過沙盒模擬測試 |
-| **Local Spoke** | `local-app/storage.js`, `local-app/media-engine.js`, `local-app/server.js`, `local-app/public/index.html` | 本機 `127.0.0.1:3456` 無廣告工作站、CSRF Token 保護、`yt-dlp`/`ffmpeg` UTF-8 環境變數與安全呼叫、內嵌資料夾瀏覽器、明確機器人驗證阻擋提示、本機記錄檔與實體檔案軟刪除/復原 | 已完成並通過整合測試 |
-| **Automated Tests** | `tests/validation.test.js`, `tests/storage-and-server.test.js`, `tests/gas-backend.test.js` | 23 項自動化單元與整合測試（含 `&list=` 播放清單參數自動剝離、離線簡轉繁 `S2T`、分類前綴、台北時間轉換、自訂下載資料夾、Range 串流播放、開啟資料夾/播放器 API、即時進度解析、YouTube 反機器人阻擋錯誤提示、GAS vm 沙盒） | **23/23 全部通過** |
+| **Local Spoke** | `local-app/storage.js`, `local-app/media-engine.js`, `local-app/server.js`, `local-app/public/index.html` | 本機 `127.0.0.1:3456` 無廣告工作站、CSRF Token 保護、`yt-dlp`/`ffmpeg` UTF-8 環境變數與安全呼叫、內嵌資料夾瀏覽器、明確機器人驗證阻擋提示、選用本機 `cookies.txt` 驗證選項（不上雲）、本機記錄檔與實體檔案軟刪除/復原 | 已完成並通過整合測試 |
+| **Automated Tests** | `tests/validation.test.js`, `tests/storage-and-server.test.js`, `tests/gas-backend.test.js` | 25 項自動化單元與整合測試（含 `&list=` 播放清單參數自動剝離、離線簡轉繁 `S2T`、分類前綴、台北時間轉換、自訂下載資料夾、Range 串流播放、開啟資料夾/播放器 API、即時進度解析、YouTube 反機器人阻擋錯誤提示、選用 `cookies.txt` 安全驗證與開關清除、GAS vm 沙盒） | **25/25 全部通過** |
 
 ## 2. 雲端與 GitHub 資源綁定清單
 
 - **GitHub Repository**：`https://github.com/cs22study/yt22mp3`（已合併 `LICENSE` 並推送 `main`）
 - **Cloud Hub 資料夾 (GAS 與資料庫試算表)**：`1tDRFvA7Jwwu14PE7HMet_BFWKQdQHmWD`
 - **Apps Script 專案 ID (clasp 已綁定並推送 6 檔)**：`1UwAYQYYIILX7jwrSS_Pg8wiB2U0XuKuL4DVVMYKNeKuVF8mcGg-0KA3I`
-- **已部署 Web App ID (@9)**：`AKfycbweQBnnjppvetqE5ixZCtuhjFRvkr86ot9vEOkFuAc2d0SR9fyIcIF9ySE33e-6Sxby`
+- **已部署 Web App ID (@10)**：`AKfycbweQBnnjppvetqE5ixZCtuhjFRvkr86ot9vEOkFuAc2d0SR9fyIcIF9ySE33e-6Sxby`
 - **設備端上傳檔案存取區資料夾**：`1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg`
 
 ## 3. 實際測試執行結果
@@ -23,7 +23,12 @@
 ```powershell
 node --test tests/*.test.js
 ```
-結果：`tests 23 | pass 23 | fail 0`（單元/整合測試採用可控 Mock；另於本機實測 `http://127.0.0.1:3456/api/bootstrap` 與 `/api/fs/browse` 確認運作正常）。
+結果：`tests 25 | pass 25 | fail 0`（單元/整合測試採用可控 Mock；另於本機實測 `http://127.0.0.1:3456/api/bootstrap` 與 `/api/fs/browse` 確認運作正常）。
+
+## 4. 待辦追蹤與安全說明
+
+- 完整開發待辦清單與進度追蹤請見 [TODO_LIST.md](TODO_LIST.md)。
+- 資安防護與還原細節（含本機 `cookies.txt` 絕不上雲原則）請見 [SECURITY_AND_RECOVERY.md](SECURITY_AND_RECOVERY.md)。
 
 ## 4. 使用者首次啟動與測試步驟
 

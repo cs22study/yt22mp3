@@ -42,17 +42,10 @@ function resolveInsideDir(baseDir, candidatePath) {
   return resolvedTarget;
 }
 
-/**
- * Validate a user-chosen local download directory, blocking OS system folders and drive roots.
- */
-function validateCustomDownloadDir(rawDir) {
-  if (typeof rawDir !== 'string' || !rawDir.trim()) {
-    throw new Error('請輸入有效的本機資料夾路徑');
-  }
-  const resolved = path.resolve(rawDir.trim());
+function assertNotForbiddenSystemPath(resolved, targetDesc) {
   const parsed = path.parse(resolved);
   if (resolved === parsed.root) {
-    throw new Error('基於安全考量，不可直接選擇磁碟機根目錄作為下載資料夾');
+    throw new Error(`基於安全考量，不可直接選擇磁碟機根目錄作為${targetDesc}`);
   }
   const lower = resolved.toLowerCase();
   const forbiddenPrefixes = [
@@ -63,10 +56,78 @@ function validateCustomDownloadDir(rawDir) {
   ];
   for (const prefix of forbiddenPrefixes) {
     if (lower === prefix || lower.startsWith(prefix + '\\')) {
-      throw new Error('基於安全考量，不可選擇系統目錄作為下載資料夾');
+      throw new Error(`基於安全考量，不可選擇系統目錄作為${targetDesc}`);
     }
   }
+}
+
+/**
+ * Validate a user-chosen local download directory, blocking OS system folders and drive roots.
+ */
+function validateCustomDownloadDir(rawDir) {
+  if (typeof rawDir !== 'string' || !rawDir.trim()) {
+    throw new Error('請輸入有效的本機資料夾路徑');
+  }
+  const resolved = path.resolve(rawDir.trim());
+  assertNotForbiddenSystemPath(resolved, '下載資料夾');
   return resolved;
+}
+
+/**
+ * Validate a user-chosen local Netscape cookies.txt path.
+ */
+function validateCookiesFilePath(rawFilePath) {
+  if (typeof rawFilePath !== 'string' || !rawFilePath.trim()) {
+    throw new Error('請輸入有效的本機 cookies.txt 檔案路徑');
+  }
+  const resolved = path.resolve(rawFilePath.trim());
+  assertNotForbiddenSystemPath(resolved, 'Cookie 檔案位置');
+  if (!resolved.toLowerCase().endsWith('.txt')) {
+    throw new Error('基於格式與安全限制，僅接受 .txt 副檔名的 Netscape cookies.txt 檔案');
+  }
+  return resolved;
+}
+
+/**
+ * Validate Netscape HTTP Cookie File format without leaking cookie values.
+ */
+function validateNetscapeCookieContent(content) {
+  if (typeof content !== 'string' || !content.trim()) {
+    throw new Error('cookies.txt 檔案內容為空');
+  }
+  const byteLen = Buffer.byteLength(content, 'utf8');
+  if (byteLen > 5 * 1024 * 1024) {
+    throw new Error('cookies.txt 檔案過大（上限 5MB），請確認未誤選其他檔案');
+  }
+
+  let hasNetscapeHeader = false;
+  let validEntryCount = 0;
+  const lines = content.split(/\r?\n/);
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    if (line.startsWith('#')) {
+      if (/Netscape HTTP Cookie File|HTTP Cookie File/i.test(line)) {
+        hasNetscapeHeader = true;
+      }
+      if (!line.startsWith('#HttpOnly_')) {
+        continue;
+      }
+    }
+    const cols = rawLine.replace(/\r$/, '').split('\t');
+    if (cols.length >= 7 && cols[0].trim()) {
+      validEntryCount += 1;
+    }
+  }
+
+  if (validEntryCount === 0 && !hasNetscapeHeader) {
+    throw new Error('檔案不是有效的 Netscape HTTP Cookie 格式（請由瀏覽器擴充功能匯出 Netscape cookies.txt）');
+  }
+  if (validEntryCount === 0) {
+    throw new Error('cookies.txt 中未包含任何有效的 Cookie 項目');
+  }
+
+  return { validEntryCount, hasNetscapeHeader };
 }
 
 function moveFileSafe(srcPath, destPath) {
@@ -82,6 +143,15 @@ function moveFileSafe(srcPath, destPath) {
   }
 }
 
+function defaultCookiesConfig() {
+  return {
+    enabled: false,
+    mode: 'none',
+    filePath: '',
+    updatedAt: ''
+  };
+}
+
 class LocalStorage {
   constructor(baseDir) {
     this.baseDir = path.resolve(baseDir);
@@ -89,6 +159,8 @@ class LocalStorage {
     this.downloadsDir = this.defaultDownloadsDir;
     this.trashDir = path.join(this.baseDir, 'trash');
     this.logsDir = path.join(this.baseDir, 'logs');
+    this.cookiesDir = path.join(this.baseDir, 'cookies');
+    this.managedCookiesPath = path.join(this.cookiesDir, 'youtube-cookies.txt');
     this.configPath = path.join(this.baseDir, 'config.json');
     this.jsonlPath = path.join(this.logsDir, 'yt22mp3-history.jsonl');
     this.csvPath = path.join(this.logsDir, 'yt22mp3-history.csv');
@@ -110,13 +182,20 @@ class LocalStorage {
 
   loadConfig() {
     if (!fs.existsSync(this.configPath)) {
-      this.config = { customDownloadDir: '' };
+      this.config = { customDownloadDir: '', cookies: defaultCookiesConfig() };
       return;
     }
     try {
       const parsed = JSON.parse(fs.readFileSync(this.configPath, 'utf8'));
+      const rawCookies = (parsed && typeof parsed.cookies === 'object' && parsed.cookies) || {};
       this.config = {
-        customDownloadDir: typeof parsed.customDownloadDir === 'string' ? parsed.customDownloadDir : ''
+        customDownloadDir: typeof parsed.customDownloadDir === 'string' ? parsed.customDownloadDir : '',
+        cookies: {
+          enabled: Boolean(rawCookies.enabled),
+          mode: ['managed', 'path'].includes(rawCookies.mode) ? rawCookies.mode : 'none',
+          filePath: typeof rawCookies.filePath === 'string' ? rawCookies.filePath : '',
+          updatedAt: typeof rawCookies.updatedAt === 'string' ? rawCookies.updatedAt : ''
+        }
       };
       if (this.config.customDownloadDir) {
         const safeDir = validateCustomDownloadDir(this.config.customDownloadDir);
@@ -124,7 +203,7 @@ class LocalStorage {
         this.downloadsDir = safeDir;
       }
     } catch (_e) {
-      this.config = { customDownloadDir: '' };
+      this.config = { customDownloadDir: '', cookies: defaultCookiesConfig() };
       this.downloadsDir = this.defaultDownloadsDir;
     }
   }
@@ -157,6 +236,137 @@ class LocalStorage {
     this.config.customDownloadDir = '';
     this.saveConfig();
     return this.getDownloadSettings();
+  }
+
+  _inspectCookiesFileState(cookiesCfg) {
+    const targetPath = cookiesCfg && cookiesCfg.filePath ? cookiesCfg.filePath : '';
+    if (!targetPath) {
+      return { fileExists: false, valid: false, cookieEntryCount: 0, error: '' };
+    }
+    try {
+      const safePath = validateCookiesFilePath(targetPath);
+      if (!fs.existsSync(safePath) || !fs.statSync(safePath).isFile()) {
+        return { fileExists: false, valid: false, cookieEntryCount: 0, error: '找不到指定的 cookies.txt 檔案' };
+      }
+      const raw = fs.readFileSync(safePath, 'utf8');
+      const parsed = validateNetscapeCookieContent(raw);
+      return {
+        fileExists: true,
+        valid: true,
+        safePath,
+        cookieEntryCount: parsed.validEntryCount,
+        error: ''
+      };
+    } catch (err) {
+      return {
+        fileExists: fs.existsSync(targetPath),
+        valid: false,
+        cookieEntryCount: 0,
+        error: err.message
+      };
+    }
+  }
+
+  /**
+   * Return sanitized cookies status without ever exposing raw cookie values.
+   */
+  getCookiesSettings() {
+    const c = (this.config && this.config.cookies) || defaultCookiesConfig();
+    const inspected = this._inspectCookiesFileState(c);
+    return {
+      enabled: Boolean(c.enabled),
+      mode: c.mode || 'none',
+      fileExists: inspected.fileExists,
+      valid: inspected.valid,
+      fileName: c.filePath ? path.basename(c.filePath) : '',
+      maskedPath: c.mode === 'path' && c.filePath
+        ? c.filePath
+        : (c.mode === 'managed' && inspected.fileExists ? '(本機獨立託管 youtube-cookies.txt)' : ''),
+      cookieEntryCount: inspected.cookieEntryCount,
+      updatedAt: c.updatedAt || '',
+      warning: c.enabled && !inspected.valid ? (inspected.error || '找不到有效的 cookies.txt 檔案') : ''
+    };
+  }
+
+  /**
+   * Resolve active cookies path only when explicitly enabled by the user.
+   */
+  getActiveCookiesPath() {
+    const c = (this.config && this.config.cookies) || defaultCookiesConfig();
+    if (!c.enabled) {
+      return { enabled: false, filePath: '' };
+    }
+    const inspected = this._inspectCookiesFileState(c);
+    if (!inspected.valid || !inspected.safePath) {
+      throw new Error(`已啟用本機 cookies.txt，但檔案無效或遺失（${inspected.error || '請重新選擇或暫時停用'}）`);
+    }
+    return { enabled: true, filePath: inspected.safePath };
+  }
+
+  uploadCookiesContent(content) {
+    if (typeof content !== 'string' || Buffer.byteLength(content, 'utf8') > 2 * 1024 * 1024) {
+      throw new Error('匯入的 cookies.txt 不可超過 2MB');
+    }
+    validateNetscapeCookieContent(content);
+    fs.mkdirSync(this.cookiesDir, { recursive: true });
+    fs.writeFileSync(this.managedCookiesPath, content, { encoding: 'utf8', mode: 0o600 });
+    this.config.cookies = {
+      enabled: true,
+      mode: 'managed',
+      filePath: this.managedCookiesPath,
+      updatedAt: formatTaipeiDateTime(new Date())
+    };
+    this.saveConfig();
+    return this.getCookiesSettings();
+  }
+
+  setCookiesFilePath(rawFilePath) {
+    const safePath = validateCookiesFilePath(rawFilePath);
+    if (!fs.existsSync(safePath) || !fs.statSync(safePath).isFile()) {
+      throw new Error('找不到指定的 cookies.txt 檔案，請確認路徑是否正確');
+    }
+    const content = fs.readFileSync(safePath, 'utf8');
+    validateNetscapeCookieContent(content);
+    this.config.cookies = {
+      enabled: true,
+      mode: 'path',
+      filePath: safePath,
+      updatedAt: formatTaipeiDateTime(new Date())
+    };
+    this.saveConfig();
+    return this.getCookiesSettings();
+  }
+
+  toggleCookiesEnabled(enabled) {
+    const c = (this.config && this.config.cookies) || defaultCookiesConfig();
+    const nextEnabled = Boolean(enabled);
+    if (nextEnabled) {
+      const inspected = this._inspectCookiesFileState(c);
+      if (!inspected.valid) {
+        throw new Error(inspected.error || '請先匯入或指定有效的 cookies.txt 檔案後再啟用');
+      }
+    }
+    this.config.cookies = {
+      ...c,
+      enabled: nextEnabled,
+      updatedAt: formatTaipeiDateTime(new Date())
+    };
+    this.saveConfig();
+    return this.getCookiesSettings();
+  }
+
+  clearCookiesSettings() {
+    try {
+      if (fs.existsSync(this.managedCookiesPath)) {
+        fs.unlinkSync(this.managedCookiesPath);
+      }
+    } catch (_e) {}
+    this.config.cookies = {
+      ...defaultCookiesConfig(),
+      updatedAt: formatTaipeiDateTime(new Date())
+    };
+    this.saveConfig();
+    return this.getCookiesSettings();
   }
 
   /**
@@ -440,5 +650,7 @@ module.exports = {
   LocalStorage,
   resolveInsideDir,
   validateCustomDownloadDir,
+  validateCookiesFilePath,
+  validateNetscapeCookieContent,
   CSV_HEADERS
 };

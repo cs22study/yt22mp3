@@ -6,7 +6,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const http = require('http');
-const { LocalStorage, resolveInsideDir, validateCustomDownloadDir } = require('../local-app/storage');
+const {
+  LocalStorage,
+  resolveInsideDir,
+  validateCustomDownloadDir,
+  validateCookiesFilePath,
+  validateNetscapeCookieContent
+} = require('../local-app/storage');
 const { MediaEngine, resolveBinaryPath, parseProgressLine } = require('../local-app/media-engine');
 const { createApp } = require('../local-app/server');
 
@@ -415,4 +421,117 @@ test('MediaEngine surfaces clear Traditional Chinese notice on YouTube anti-bot 
     () => engine.inspectVideo('https://www.youtube.com/watch?v=YovF-DzZlw0', 'YovF-DzZlw0'),
     /機器人防護驗證/
   );
+});
+
+test('Cookie path and Netscape format validators enforce safety and reject invalid inputs', () => {
+  assert.throws(() => validateCookiesFilePath(''), /有效的本機/);
+  assert.throws(() => validateCookiesFilePath('C:\\Windows\\cookies.txt'), /系統目錄/);
+  assert.throws(() => validateCookiesFilePath('D:\\temp\\cookies.json'), /\.txt/);
+  assert.ok(validateCookiesFilePath('D:\\temp\\my-cookies.txt').endsWith('my-cookies.txt'));
+
+  assert.throws(() => validateNetscapeCookieContent('not a cookie file at all'), /Netscape HTTP Cookie/);
+  assert.throws(() => validateNetscapeCookieContent('# Netscape HTTP Cookie File\n'), /未包含任何有效/);
+
+  const validContent = [
+    '# Netscape HTTP Cookie File',
+    '.youtube.com\tTRUE\t/\tTRUE\t1893456000\tSID\tSECRET_COOKIE_VALUE_123'
+  ].join('\n');
+  const parsed = validateNetscapeCookieContent(validContent);
+  assert.equal(parsed.validEntryCount, 1);
+  assert.equal(parsed.hasNetscapeHeader, true);
+});
+
+test('Local HTTP Server + MediaEngine handle opt-in cookies upload, toggle, clear without leaking secrets', async () => {
+  const tmpDir = makeTempDir();
+  const capturedInvocations = [];
+  const mockRunner = async (_bin, args) => {
+    if (args.includes('--version') || args.includes('-version')) {
+      return { code: 0, stdout: 'mock-2026.01.01', stderr: '' };
+    }
+    capturedInvocations.push(args.slice());
+    if (args.includes('--dump-single-json')) {
+      return {
+        code: 0,
+        stdout: JSON.stringify({
+          title: 'Cookie Protected Test',
+          uploader: 'Tester',
+          duration: 60,
+          thumbnail: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+          license: 'youtube'
+        }),
+        stderr: ''
+      };
+    }
+    const outIdx = args.indexOf('-o');
+    if (outIdx !== -1 && args[outIdx + 1]) {
+      fs.writeFileSync(args[outIdx + 1].replace('.%(ext)s', '.mp3'), 'fake-audio');
+    }
+    return { code: 0, stdout: '', stderr: '' };
+  };
+
+  const app = createApp({ baseDir: tmpDir, engineOptions: { runner: mockRunner }, port: 0 });
+  const info = await app.listen(0);
+  try {
+    // Unauthorized request rejected
+    const unauth = await httpRequest(info.port, 'POST', '/api/settings/cookies', {}, { action: 'clear' });
+    assert.equal(unauth.status, 401);
+
+    // Invalid content rejected with 400
+    const badUpload = await httpRequest(info.port, 'POST', '/api/settings/cookies', {
+      'X-YT22-Token': info.token
+    }, { action: 'upload', content: 'invalid plain text' });
+    assert.equal(badUpload.status, 400);
+
+    // Default inspect has NO --cookies flag
+    await httpRequest(info.port, 'POST', '/api/inspect', { 'X-YT22-Token': info.token }, {
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    });
+    assert.equal(capturedInvocations[0].includes('--cookies'), false);
+
+    // Upload valid Netscape cookies
+    const sampleCookies = '# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1893456000\tSAPISID\tTOP_SECRET_ABC\n';
+    const upRes = await httpRequest(info.port, 'POST', '/api/settings/cookies', {
+      'X-YT22-Token': info.token
+    }, { action: 'upload', content: sampleCookies });
+    assert.equal(upRes.status, 200);
+    assert.equal(upRes.json.cookiesSettings.enabled, true);
+    assert.equal(upRes.json.cookiesSettings.cookieEntryCount, 1);
+    assert.equal(upRes.raw.includes('TOP_SECRET_ABC'), false);
+
+    // Inspect + Download now pass --cookies <managed file>
+    await httpRequest(info.port, 'POST', '/api/download', { 'X-YT22-Token': info.token }, {
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      format: 'mp3',
+      quality: '128'
+    });
+    const inspectWithCookie = capturedInvocations[1];
+    const dlWithCookie = capturedInvocations[2];
+    assert.equal(inspectWithCookie.includes('--cookies'), true);
+    assert.equal(dlWithCookie.includes('--cookies'), true);
+
+    // Toggle off disables --cookies while keeping file saved
+    const togRes = await httpRequest(info.port, 'POST', '/api/settings/cookies', {
+      'X-YT22-Token': info.token
+    }, { action: 'toggle', enabled: false });
+    assert.equal(togRes.status, 200);
+    assert.equal(togRes.json.cookiesSettings.enabled, false);
+    assert.equal(togRes.json.cookiesSettings.fileExists, true);
+
+    await httpRequest(info.port, 'POST', '/api/inspect', { 'X-YT22-Token': info.token }, {
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+    });
+    assert.equal(capturedInvocations[3].includes('--cookies'), false);
+
+    // Clear removes managed file completely
+    const clrRes = await httpRequest(info.port, 'POST', '/api/settings/cookies', {
+      'X-YT22-Token': info.token
+    }, { action: 'clear' });
+    assert.equal(clrRes.status, 200);
+    assert.equal(clrRes.json.cookiesSettings.enabled, false);
+    assert.equal(clrRes.json.cookiesSettings.fileExists, false);
+    assert.equal(fs.existsSync(app.storage.managedCookiesPath), false);
+  } finally {
+    await app.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

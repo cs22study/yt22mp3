@@ -6,6 +6,8 @@ local-app/config.json
 local-app/downloads/
 local-app/trash/
 local-app/logs/
+local-app/cookies/
+*cookies*.txt
 *.log
 
 # Environment & secrets

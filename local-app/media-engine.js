@@ -101,10 +101,13 @@ function parseProgressLine(line) {
   return null;
 }
 
-function formatYtDlpError(prefix, stderr) {
+function formatYtDlpError(prefix, stderr, usingCookies = false) {
   const raw = String(stderr || '').trim();
   if (/sign in to confirm|not a bot/i.test(raw)) {
-    return `${prefix}: YouTube 觸發了機器人防護驗證（「Sign in to confirm you're not a bot」）。本工具不會繞過反機器人驗證，請稍候再試、在瀏覽器登入 YouTube 確認狀態後再重試，或改用其他影片。`;
+    const cookieHint = usingCookies
+      ? '（偵測到您已啟用本機 cookies.txt，可能是 Cookie 已過期或尚未登入 YouTube，建議重新匯出或先停用）'
+      : '請稍候冷卻後再試，或在 Step 1 進階選項中自行匯入本機 cookies.txt（僅存於本機）。';
+    return `${prefix}: YouTube 觸發了機器人防護驗證（「Sign in to confirm you're not a bot」）。本工具不會繞過反機器人驗證，${cookieHint}`;
   }
   return `${prefix}: ${raw.slice(0, 240) || '未知錯誤'}`;
 }
@@ -238,8 +241,11 @@ class MediaEngine {
     };
   }
 
-  async inspectVideo(canonicalUrl, videoId) {
+  async inspectVideo(canonicalUrl, videoId, options = {}) {
+    const cookiesPath = typeof options.cookiesPath === 'string' ? options.cookiesPath.trim() : '';
+    const cookieArgs = cookiesPath ? ['--cookies', cookiesPath] : [];
     const args = [
+      ...cookieArgs,
       '--dump-single-json',
       '--no-playlist',
       '--no-warnings',
@@ -249,7 +255,7 @@ class MediaEngine {
 
     const res = await this.runner(this.ytDlpBin, args, { timeoutMs: 45000 });
     if (res.code !== 0) {
-      throw new Error(formatYtDlpError('yt-dlp 無法讀取影片資訊', res.stderr));
+      throw new Error(formatYtDlpError('yt-dlp 無法讀取影片資訊', res.stderr, Boolean(cookiesPath)));
     }
 
     let info;
@@ -279,10 +285,12 @@ class MediaEngine {
     };
   }
 
-  async downloadMedia({ canonicalUrl, format, quality, targetFilePath, onProgress, onSpawn }) {
+  async downloadMedia({ canonicalUrl, format, quality, targetFilePath, cookiesPath, onProgress, onSpawn }) {
     if (this.runner === runProcess) {
       this.refreshBinaryPaths();
     }
+    const safeCookiesPath = typeof cookiesPath === 'string' ? cookiesPath.trim() : '';
+    const cookieArgs = safeCookiesPath ? ['--cookies', safeCookiesPath] : [];
     const parsedPath = path.parse(targetFilePath);
     const ffmpegLocationArgs = (this.ffmpegBin && path.isAbsolute(this.ffmpegBin))
       ? ['--ffmpeg-location', path.dirname(this.ffmpegBin)]
@@ -294,6 +302,7 @@ class MediaEngine {
       const qArg = qualityMap[quality] || '2';
       const templateNoExt = path.join(parsedPath.dir, parsedPath.name) + '.%(ext)s';
       args = [
+        ...cookieArgs,
         ...ffmpegLocationArgs,
         '-x',
         '--audio-format', 'mp3',
@@ -312,6 +321,7 @@ class MediaEngine {
         formatSelector = `bestvideo[height<=${quality}][ext=mp4]+bestaudio[ext=m4a]/best[height<=${quality}][ext=mp4]/best[height<=${quality}]`;
       }
       args = [
+        ...cookieArgs,
         ...ffmpegLocationArgs,
         '-f', formatSelector,
         '--merge-output-format', 'mp4',
@@ -336,7 +346,7 @@ class MediaEngine {
       }
     });
     if (res.code !== 0) {
-      throw new Error(formatYtDlpError('下載/轉檔失敗', res.stderr));
+      throw new Error(formatYtDlpError('下載/轉檔失敗', res.stderr, Boolean(safeCookiesPath)));
     }
 
     if (!fs.existsSync(targetFilePath)) {

@@ -11,6 +11,7 @@
 | **指令注入 (Command Injection)** | 呼叫 `yt-dlp` 與 `ffmpeg` 全面使用 `spawn(bin, args, { shell: false })` 陣列傳參，且 YouTube 網址須先通過官方網域白名單與 11 碼 Video ID 正規驗證。 | `local-app/media-engine.js`, `shared/validation.js` |
 | **路徑穿越 (Path Traversal)** | 所有寫入、軟刪除與下載檔案路徑皆經 `resolveInsideDir` 檢查，確保無法跳脫 `downloads/` 或 `trash/`。 | `local-app/storage.js` |
 | **試算表公式注入 (CSV Injection)** | 寫入 Google Sheets 與匯出本機/雲端 CSV 時，對 `=`, `+`, `-`, `@` 開頭字串加上單引號 `'` 前綴。 | `shared/validation.js`, `gas/Security.gs` |
+| **敏感 Cookie 憑證保護** | 選用本機 `cookies.txt` 僅由使用者手動選檔或指定路徑，`local-app/config.json` 與 `local-app/cookies/` 皆列於 `.gitignore`；檔案內容絕不上傳 Google Apps Script/Drive 或寫入 log，API 只回傳脫敏狀態；提供 Netscape 格式驗證、系統目錄/非 `.txt` 阻擋與一鍵「停用並清除」。 | `local-app/storage.js`, `local-app/server.js`, `.gitignore` |
 
 ## 2. 隨時可復原機制 (原則 3)
 
@@ -19,7 +20,7 @@
 - **GAS 雲端端**：執行「軟刪除」時，只更新第 14~16 欄 (`is_deleted = TRUE`, `deleted_at`, `deleted_by`)，永遠不刪除 Google Sheets 原始列。
 
 ### B. Git 與 clasp 雙向版控
-- **Git 本機版控**：每次模組完成與驗證通過皆建立 Git commit；`.gitignore` 已排除 `.clasp.json`、`.local-token`、`downloads/`、`trash/`、`logs/` 與任何 `.env` 金鑰檔。
+- **Git 本機版控**：每次模組完成與驗證通過皆建立 Git commit；`.gitignore` 已排除 `.clasp.json`、`.local-token`、`config.json`、`downloads/`、`trash/`、`logs/`、`cookies/`、`*cookies*.txt` 與任何 `.env` 金鑰檔。
 - **clasp 雙向同步**（Windows PowerShell 若封鎖 `.ps1`，請使用 `cmd /c clasp ...`）：
   1. 複製 `gas/.clasp.json.example` 為 `.clasp.json` 並填入實際 Apps Script ID。
   2. `cmd /c clasp login`

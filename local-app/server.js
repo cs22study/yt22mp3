@@ -205,7 +205,15 @@ function createApp(options = {}) {
     if (!optCheck.valid) {
       return { status: 400, error: optCheck.error };
     }
-    const video = await mediaEngine.inspectVideo(parsed.canonicalUrl, parsed.videoId);
+    let activeCookies;
+    try {
+      activeCookies = storage.getActiveCookiesPath();
+    } catch (err) {
+      return { status: 400, error: err.message };
+    }
+    const video = await mediaEngine.inspectVideo(parsed.canonicalUrl, parsed.videoId, {
+      cookiesPath: activeCookies.filePath
+    });
     const strictCcOnly = body.strictCcOnly === true;
     if (strictCcOnly && !video.isCreativeCommons) {
       return {
@@ -235,7 +243,8 @@ function createApp(options = {}) {
       video,
       strictCcOnly,
       category,
-      resolvedTarget
+      resolvedTarget,
+      cookiesPath: activeCookies.filePath
     };
   }
 
@@ -316,6 +325,7 @@ function createApp(options = {}) {
           requiresManualToken: Boolean(isCrossOrigin),
           diagnostics,
           downloadSettings: storage.getDownloadSettings(),
+          cookiesSettings: storage.getCookiesSettings(),
           paths: {
             downloadsDir: storage.downloadsDir,
             jsonlPath: storage.jsonlPath,
@@ -358,7 +368,35 @@ function createApp(options = {}) {
       }
 
       if (req.method === 'GET' && pathname === '/api/settings') {
-        sendJson(res, 200, { ok: true, downloadSettings: storage.getDownloadSettings() });
+        sendJson(res, 200, {
+          ok: true,
+          downloadSettings: storage.getDownloadSettings(),
+          cookiesSettings: storage.getCookiesSettings()
+        });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/settings/cookies') {
+        try {
+          const body = await readJsonBody(req, 2 * 1024 * 1024);
+          const action = String(body.action || '').trim();
+          let cookiesSettings;
+          if (action === 'upload') {
+            cookiesSettings = storage.uploadCookiesContent(body.content);
+          } else if (action === 'setPath') {
+            cookiesSettings = storage.setCookiesFilePath(body.filePath);
+          } else if (action === 'toggle') {
+            cookiesSettings = storage.toggleCookiesEnabled(body.enabled);
+          } else if (action === 'clear') {
+            cookiesSettings = storage.clearCookiesSettings();
+          } else {
+            sendJson(res, 400, { ok: false, error: '不支援的 Cookie 設定操作' });
+            return;
+          }
+          sendJson(res, 200, { ok: true, cookiesSettings });
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err.message });
+        }
         return;
       }
 
@@ -494,7 +532,16 @@ function createApp(options = {}) {
           sendJson(res, 400, { ok: false, error: parsed.error });
           return;
         }
-        const video = await mediaEngine.inspectVideo(parsed.canonicalUrl, parsed.videoId);
+        let activeCookies;
+        try {
+          activeCookies = storage.getActiveCookiesPath();
+        } catch (err) {
+          sendJson(res, 400, { ok: false, error: err.message });
+          return;
+        }
+        const video = await mediaEngine.inspectVideo(parsed.canonicalUrl, parsed.videoId, {
+          cookiesPath: activeCookies.filePath
+        });
         sendJson(res, 200, { ok: true, video });
         return;
       }
@@ -511,7 +558,8 @@ function createApp(options = {}) {
           canonicalUrl: prep.parsed.canonicalUrl,
           format: prep.optCheck.format,
           quality: prep.optCheck.quality,
-          targetFilePath: prep.resolvedTarget.fullPath
+          targetFilePath: prep.resolvedTarget.fullPath,
+          cookiesPath: prep.cookiesPath
         });
 
         const record = storage.addRecord({
@@ -570,6 +618,7 @@ function createApp(options = {}) {
           format: prep.optCheck.format,
           quality: prep.optCheck.quality,
           targetFilePath: prep.resolvedTarget.fullPath,
+          cookiesPath: prep.cookiesPath,
           onSpawn: (child) => {
             job.child = child;
           },
