@@ -1,0 +1,208 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const http = require('http');
+const { LocalStorage, resolveInsideDir } = require('../local-app/storage');
+const { MediaEngine } = require('../local-app/media-engine');
+const { createApp } = require('../local-app/server');
+
+function makeTempDir() {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'yt22mp3-test-'));
+}
+
+function httpRequest(port, method, reqPath, headers = {}, bodyObj = null) {
+  return new Promise((resolve, reject) => {
+    const bodyStr = bodyObj ? JSON.stringify(bodyObj) : null;
+    const reqHeaders = { ...headers };
+    if (bodyStr) {
+      reqHeaders['Content-Type'] = 'application/json';
+      reqHeaders['Content-Length'] = Buffer.byteLength(bodyStr);
+    }
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port,
+      path: reqPath,
+      method,
+      headers: reqHeaders
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        const raw = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = JSON.parse(raw); } catch (_e) {}
+        resolve({ status: res.statusCode, headers: res.headers, raw, json });
+      });
+    });
+    req.on('error', reject);
+    if (bodyStr) req.write(bodyStr);
+    req.end();
+  });
+}
+
+test('LocalStorage manages unique filenames, logs (JSONL + BOM CSV), soft-delete, and restore', () => {
+  const tmpDir = makeTempDir();
+  try {
+    const storage = new LocalStorage(tmpDir);
+
+    assert.throws(() => resolveInsideDir(storage.downloadsDir, '../escape.txt'));
+
+    const p1 = storage.resolveUniqueDownloadPath('無版權音樂：森林晨光', 'dQw4w9WgXcQ', 'mp3');
+    assert.equal(p1.filename, '無版權音樂：森林晨光.mp3');
+    fs.writeFileSync(p1.fullPath, 'fake-mp3-bytes-1');
+
+    const p2 = storage.resolveUniqueDownloadPath('無版權音樂：森林晨光', 'dQw4w9WgXcQ', 'mp3');
+    assert.equal(p2.filename, '無版權音樂：森林晨光 (2).mp3');
+
+    const rec = storage.addRecord({
+      videoId: 'dQw4w9WgXcQ',
+      canonicalUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      originalTitle: '=危險標題',
+      sanitizedFilename: p1.filename,
+      format: 'mp3',
+      quality: '192',
+      licenseCode: 'creativeCommon',
+      fileSizeBytes: 16,
+      filePath: p1.fullPath
+    });
+
+    const csvText = fs.readFileSync(storage.csvPath, 'utf8');
+    assert.equal(csvText.startsWith('\uFEFF'), true);
+    assert.equal(csvText.includes("'=危險標題"), true);
+
+    // Soft delete moves file to trash and hides from active list
+    const deleted = storage.softDeleteRecord(rec.recordId);
+    assert.equal(deleted.isDeleted, true);
+    assert.equal(fs.existsSync(p1.fullPath), false);
+    assert.equal(fs.existsSync(deleted.trashPath), true);
+    assert.equal(storage.listRecords(false).length, 0);
+    assert.equal(storage.listRecords(true).length, 1);
+
+    // Restore moves file back to downloads
+    const restored = storage.restoreRecord(rec.recordId);
+    assert.equal(restored.isDeleted, false);
+    assert.equal(fs.existsSync(restored.filePath), true);
+    assert.equal(storage.listRecords(false).length, 1);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('Local HTTP Server enforces CSRF/Origin/Token security and full CC download + soft-delete flow', async () => {
+  const tmpDir = makeTempDir();
+  const mockRunner = async (_bin, args) => {
+    if (args.includes('--version') || args.includes('-version')) {
+      return { code: 0, stdout: 'mock-2026.01.01', stderr: '' };
+    }
+    if (args.includes('--dump-single-json')) {
+      const targetUrl = args[args.length - 1];
+      const isStd = targetUrl.includes('STD12345678');
+      return {
+        code: 0,
+        stdout: JSON.stringify({
+          title: isStd ? 'Standard Video' : 'CC 森林白噪音 <測試>',
+          uploader: 'Open Nature',
+          duration: 125,
+          thumbnail: 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg',
+          license: isStd ? 'youtube' : 'Creative Commons Attribution license (reuse allowed)'
+        }),
+        stderr: ''
+      };
+    }
+    // Simulate download writing output file
+    const outIdx = args.indexOf('-o');
+    if (outIdx !== -1 && args[outIdx + 1]) {
+      const targetTemplate = args[outIdx + 1];
+      const finalFile = targetTemplate.replace('.%(ext)s', '.mp3');
+      fs.writeFileSync(finalFile, 'MOCK_MEDIA_CONTENT');
+      return { code: 0, stdout: '100%', stderr: '' };
+    }
+    return { code: 1, stdout: '', stderr: 'unknown command' };
+  };
+
+  const app = createApp({
+    baseDir: tmpDir,
+    port: 0,
+    mediaEngine: new MediaEngine({ runner: mockRunner })
+  });
+
+  const info = await app.listen(0);
+  try {
+    // 1. Security headers & evil origin rejection
+    const evilRes = await httpRequest(info.port, 'GET', '/api/logs', {
+      Origin: 'https://evil-attacker.example',
+      'X-YT22-Token': info.token
+    });
+    assert.equal(evilRes.status, 403);
+    assert.equal(evilRes.headers['x-content-type-options'], 'nosniff');
+    assert.equal(evilRes.headers['x-frame-options'], 'DENY');
+
+    // 2. Missing token rejected with 401
+    const unauthRes = await httpRequest(info.port, 'GET', '/api/logs');
+    assert.equal(unauthRes.status, 401);
+
+    // 3. Cross-origin GAS bootstrap does not expose localToken
+    const gasBoot = await httpRequest(info.port, 'GET', '/api/bootstrap', {
+      Origin: 'https://script.google.com'
+    });
+    assert.equal(gasBoot.status, 200);
+    assert.equal(gasBoot.json.localToken, undefined);
+    assert.equal(gasBoot.json.requiresManualToken, true);
+
+    // 4. Same-origin bootstrap returns token
+    const localBoot = await httpRequest(info.port, 'GET', '/api/bootstrap');
+    assert.equal(localBoot.status, 200);
+    assert.equal(localBoot.json.localToken, info.token);
+
+    // 5. Standard license blocked in strictCcOnly mode
+    const blockedRes = await httpRequest(info.port, 'POST', '/api/download', {
+      'X-YT22-Token': info.token
+    }, {
+      url: 'https://www.youtube.com/watch?v=STD12345678',
+      format: 'mp3',
+      quality: '192',
+      strictCcOnly: true
+    });
+    assert.equal(blockedRes.status, 403);
+
+    // 6. CC video download succeeds & preserves sanitized original title
+    const okRes = await httpRequest(info.port, 'POST', '/api/download', {
+      'X-YT22-Token': info.token
+    }, {
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      format: 'mp3',
+      quality: '320',
+      strictCcOnly: true
+    });
+    assert.equal(okRes.status, 200);
+    assert.equal(okRes.json.record.sanitizedFilename, 'CC 森林白噪音 _測試_.mp3');
+    const recordId = okRes.json.record.recordId;
+
+    // 7. File download endpoint works
+    const fileRes = await httpRequest(info.port, 'GET', `/api/file/${recordId}`, {
+      'X-YT22-Token': info.token
+    });
+    assert.equal(fileRes.status, 200);
+    assert.equal(fileRes.raw, 'MOCK_MEDIA_CONTENT');
+
+    // 8. Soft delete & restore via HTTP API
+    const delRes = await httpRequest(info.port, 'POST', '/api/soft-delete', {
+      'X-YT22-Token': info.token
+    }, { recordId });
+    assert.equal(delRes.status, 200);
+    assert.equal(delRes.json.record.isDeleted, true);
+
+    const restRes = await httpRequest(info.port, 'POST', '/api/restore', {
+      'X-YT22-Token': info.token
+    }, { recordId });
+    assert.equal(restRes.status, 200);
+    assert.equal(restRes.json.record.isDeleted, false);
+  } finally {
+    await app.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

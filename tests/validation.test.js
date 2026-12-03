@@ -1,0 +1,91 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  parseYouTubeUrl,
+  sanitizeFilename,
+  escapeHtml,
+  sanitizeCsvCell,
+  validateConversionOptions,
+  classifyLicense
+} = require('../shared/validation');
+
+test('parseYouTubeUrl accepts official YouTube formats and extracts 11-char ID', () => {
+  const cases = [
+    ['https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=12s', 'dQw4w9WgXcQ'],
+    ['https://youtu.be/BaW_jenozKc', 'BaW_jenozKc'],
+    ['https://m.youtube.com/shorts/aqz-KE-bpKQ', 'aqz-KE-bpKQ'],
+    ['https://music.youtube.com/watch?v=9bZkp7q19f0', '9bZkp7q19f0'],
+    ['https://www.youtube.com/live/jfKfPfyJRdk', 'jfKfPfyJRdk']
+  ];
+  for (const [input, expectedId] of cases) {
+    const res = parseYouTubeUrl(input);
+    assert.equal(res.valid, true, `Expected valid for ${input}`);
+    assert.equal(res.videoId, expectedId);
+    assert.equal(res.canonicalUrl, `https://www.youtube.com/watch?v=${expectedId}`);
+  }
+});
+
+test('parseYouTubeUrl rejects unsafe protocols, non-YouTube domains, and injection payloads', () => {
+  const badInputs = [
+    '',
+    'javascript:alert(1)',
+    'file:///C:/Windows/System32',
+    'https://evil.com/watch?v=dQw4w9WgXcQ',
+    'https://youtube.com.evil.com/watch?v=dQw4w9WgXcQ',
+    'https://www.youtube.com/watch?v=bad_id',
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ;rm -rf /',
+    null
+  ];
+  for (const input of badInputs) {
+    const res = parseYouTubeUrl(input);
+    assert.equal(res.valid, false, `Expected invalid for ${String(input)}`);
+  }
+});
+
+test('sanitizeFilename preserves CJK & English original title while preventing traversal/reserved names', () => {
+  assert.equal(
+    sanitizeFilename('台灣風景 4K 縮時攝影：台北101 / 淡水夕陽?', 'dQw4w9WgXcQ'),
+    '台灣風景 4K 縮時攝影：台北101 _ 淡水夕陽_'
+  );
+  assert.equal(sanitizeFilename('..\\..\\evil<script>.mp4', 'dQw4w9WgXcQ'), '_._evil_script_.mp4');
+  assert.equal(sanitizeFilename('CON', 'dQw4w9WgXcQ'), '_CON');
+  assert.equal(sanitizeFilename('aux.txt', 'dQw4w9WgXcQ'), '_aux.txt');
+  assert.equal(sanitizeFilename('   ...   ', 'dQw4w9WgXcQ'), 'youtube_dQw4w9WgXcQ');
+  assert.equal(sanitizeFilename('A'.repeat(200), 'dQw4w9WgXcQ').length, 140);
+});
+
+test('escapeHtml neutralizes XSS vectors', () => {
+  const payload = `<img src=x onerror="alert('xss')"> & 'test'`;
+  const escaped = escapeHtml(payload);
+  assert.equal(escaped.includes('<'), false);
+  assert.equal(escaped.includes('>'), false);
+  assert.equal(escaped, '&lt;img src=x onerror=&quot;alert(&#39;xss&#39;)&quot;&gt; &amp; &#39;test&#39;');
+});
+
+test('sanitizeCsvCell prevents spreadsheet formula injection', () => {
+  assert.equal(sanitizeCsvCell('=CMD|"/C calc"!A0'), `"'=CMD|""/C calc""!A0"`);
+  assert.equal(sanitizeCsvCell('+1+1'), `"'+1+1"`);
+  assert.equal(sanitizeCsvCell('-2+3'), `"'-2+3"`);
+  assert.equal(sanitizeCsvCell('@SUM(1,1)'), `"'@SUM(1,1)"`);
+  assert.equal(sanitizeCsvCell('一般影片名稱'), '"一般影片名稱"');
+});
+
+test('validateConversionOptions enforces format and quality allowlists', () => {
+  assert.deepEqual(validateConversionOptions('mp4', '1080'), {
+    valid: true, format: 'mp4', quality: '1080', error: ''
+  });
+  assert.deepEqual(validateConversionOptions('MP3', ''), {
+    valid: true, format: 'mp3', quality: '192', error: ''
+  });
+  assert.equal(validateConversionOptions('exe', '720').valid, false);
+  assert.equal(validateConversionOptions('mp3', '999;whoami').valid, false);
+});
+
+test('classifyLicense distinguishes Creative Commons from standard license', () => {
+  assert.equal(classifyLicense('creativeCommon').isCreativeCommons, true);
+  assert.equal(classifyLicense('Creative Commons Attribution license (reuse allowed)').isCreativeCommons, true);
+  assert.equal(classifyLicense('youtube').isCreativeCommons, false);
+  assert.equal(classifyLicense('').code, 'unknown');
+});

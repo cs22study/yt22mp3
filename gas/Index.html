@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>yt22mp3 轉檔APP — GAS Cloud Hub</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --panel-alt: #19223c;
+      --border: #273356;
+      --text: #eef2ff;
+      --muted: #9aa7c7;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container { max-width: 1040px; margin: 0 auto; padding: 24px 18px 48px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .brand h1 { margin: 0; font-size: 1.45rem; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
+    .pill { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid var(--border); background: var(--panel); }
+    .pill.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .pill.warn { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .pill.danger { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .card { background: rgba(19, 26, 46, 0.92); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 18px; }
+    .card-title { margin: 0 0 12px; font-size: 1.05rem; font-weight: 700; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select { background: #0d1324; color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.95rem; }
+    button { border: none; border-radius: 10px; padding: 10px 16px; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent-strong); color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .banner { margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; display: none; }
+    .banner.visible { display: block; }
+    .banner.info { background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: #bae6fd; }
+    .banner.ok { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.4); color: #bbf7d0; }
+    .banner.error { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); }
+    .filename-chip { display: inline-block; margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: #0d1324; border: 1px dashed var(--accent); color: #bae6fd; font-family: Consolas, monospace; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>yt22mp3 轉檔APP — GAS Cloud Hub</h1>
+        <p>Google 白名單鎖定・雲端密碼雜湊比對・Google Sheets 軟刪除・Drive 備份</p>
+      </div>
+      <div class="row">
+        <span id="userBadge" class="pill warn">驗證帳號中...</span>
+        <button id="logoutBtn" class="btn-secondary hidden" type="button">登出</button>
+      </div>
+    </header>
+
+    <section id="loginCard" class="card">
+      <h2 class="card-title">雲端安全登入 (白名單 + 密碼驗證)</h2>
+      <p style="color:var(--muted); font-size:0.9rem; margin-top:0;">
+        本頁面採用 Google 帳號白名單鎖定與伺服端加鹽 SHA-256 密碼比對，密碼絕不出現在前端程式碼。
+      </p>
+      <div class="row">
+        <input id="passcodeInput" type="password" placeholder="輸入雲端管理密碼" style="flex:1 1 240px;" />
+        <button id="loginBtn" class="btn-primary" type="button">雲端驗證登入</button>
+      </div>
+      <div id="loginBanner" class="banner"></div>
+    </section>
+
+    <main id="appMain" class="hidden">
+      <section class="card">
+        <h2 class="card-title">1. 影片授權檢查 &amp; 雲端任務登記</h2>
+        <div class="row">
+          <input id="urlInput" type="url" placeholder="貼上 YouTube 網址..." style="flex:1 1 320px;" />
+          <select id="formatSelect">
+            <option value="mp4">MP4 影片</option>
+            <option value="mp3">MP3 音樂</option>
+          </select>
+          <select id="qualitySelect">
+            <option value="720">720p / 192kbps</option>
+            <option value="1080">1080p / 320kbps</option>
+            <option value="480">480p / 128kbps</option>
+          </select>
+          <button id="inspectBtn" class="btn-primary" type="button">雲端解析授權</button>
+        </div>
+
+        <div id="mainBanner" class="banner"></div>
+
+        <div id="previewArea" class="hidden" style="margin-top:16px; padding:14px; background:var(--panel-alt); border-radius:12px;">
+          <h3 id="pvTitle" style="margin:0 0 6px;"></h3>
+          <div style="color:var(--muted); font-size:0.88rem;">頻道：<span id="pvChannel"></span> ｜ 授權：<span id="pvLicense"></span></div>
+          <div id="pvFilename" class="filename-chip"></div>
+          <div class="row" style="margin-top:12px;">
+            <button id="saveSheetBtn" class="btn-secondary" type="button">記錄任務至 Google Sheets</button>
+            <button id="localBridgeBtn" class="btn-success" type="button">透過本機 Spoke 執行實際下載/轉檔</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">2. 本機 Spoke 連線設定 (選用)</h2>
+        <p style="color:var(--muted); font-size:0.86rem; margin-top:0;">
+          Google Apps Script 雲端沙盒無法直接執行 FFmpeg 與突破 50MB 串流限制；啟動本機 <code>npm start</code> 後貼上視窗顯示的配對 Token，即可從此 GAS 網頁直接觸發本機 MP4/MP3 轉檔並同步寫入雲端與本機記錄檔。
+        </p>
+        <div class="row">
+          <input id="localUrlInput" type="text" value="http://127.0.0.1:3456" style="flex:1 1 200px;" />
+          <input id="localTokenInput" type="password" placeholder="貼上本機 X-YT22-Token" style="flex:1 1 240px;" />
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <div class="row">
+            <button id="tabActiveBtn" class="btn-primary" type="button">雲端紀錄</button>
+            <button id="tabTrashBtn" class="btn-secondary" type="button">資源回收桶</button>
+          </div>
+          <div class="row">
+            <button id="backupDriveBtn" class="btn-secondary" type="button">備份 CSV 至 Google Drive</button>
+            <button id="refreshBtn" class="btn-secondary" type="button">重新整理</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th>保留檔名</th>
+                <th>格式</th>
+                <th>授權</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="sheetBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+      var state = {
+        sessionToken: '',
+        inspected: null,
+        showTrash: false
+      };
+
+      var loginCard = document.getElementById('loginCard');
+      var appMain = document.getElementById('appMain');
+      var userBadge = document.getElementById('userBadge');
+      var logoutBtn = document.getElementById('logoutBtn');
+      var loginBanner = document.getElementById('loginBanner');
+      var mainBanner = document.getElementById('mainBanner');
+      var previewArea = document.getElementById('previewArea');
+      var sheetBody = document.getElementById('sheetBody');
+
+      function showMsg(el, type, msg) {
+        el.className = 'banner visible ' + type;
+        el.textContent = msg;
+      }
+
+      function gasCall(fnName) {
+        var args = Array.prototype.slice.call(arguments, 1);
+        return new Promise(function (resolve, reject) {
+          var runner = google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(function (err) {
+              reject(new Error((err && err.message) || String(err)));
+            });
+          runner[fnName].apply(runner, args);
+        });
+      }
+
+      function renderRows(items) {
+        sheetBody.textContent = '';
+        var filtered = (items || []).filter(function (x) {
+          return state.showTrash ? x.isDeleted : !x.isDeleted;
+        });
+        if (filtered.length === 0) {
+          var tr = document.createElement('tr');
+          var td = document.createElement('td');
+          td.colSpan = 6;
+          td.textContent = state.showTrash ? '雲端資源回收桶為空。' : '尚無雲端任務紀錄。';
+          tr.appendChild(td);
+          sheetBody.appendChild(tr);
+          return;
+        }
+        filtered.forEach(function (item) {
+          var tr = document.createElement('tr');
+          var cols = [
+            (item.createdAt || '').slice(0, 19).replace('T', ' '),
+            item.sanitizedFilename || item.originalTitle,
+            String(item.format || '').toUpperCase(),
+            item.licenseCode,
+            item.isDeleted ? '已軟刪除' : item.status
+          ];
+          cols.forEach(function (text) {
+            var td = document.createElement('td');
+            td.textContent = text;
+            tr.appendChild(td);
+          });
+          var tdAct = document.createElement('td');
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = item.isDeleted ? 'btn-success' : 'btn-danger';
+          btn.textContent = item.isDeleted ? '復原' : '軟刪除';
+          btn.addEventListener('click', async function () {
+            try {
+              if (item.isDeleted) {
+                await gasCall('restoreTaskLog', state.sessionToken, item.recordId);
+              } else {
+                await gasCall('softDeleteTaskLog', state.sessionToken, item.recordId);
+              }
+              await refreshLogs();
+            } catch (e) {
+              showMsg(mainBanner, 'error', e.message);
+            }
+          });
+          tdAct.appendChild(btn);
+          tr.appendChild(tdAct);
+          sheetBody.appendChild(tr);
+        });
+      }
+
+      async function refreshLogs() {
+        var res = await gasCall('listTaskLogs', state.sessionToken, true);
+        renderRows(res.items);
+      }
+
+      document.getElementById('loginBtn').addEventListener('click', async function () {
+        var pass = document.getElementById('passcodeInput').value;
+        try {
+          var res = await gasCall('verifyCloudPasscode', pass);
+          if (!res.ok) {
+            showMsg(loginBanner, 'error', res.error);
+            return;
+          }
+          state.sessionToken = res.sessionToken;
+          loginCard.classList.add('hidden');
+          appMain.classList.remove('hidden');
+          logoutBtn.classList.remove('hidden');
+          document.getElementById('passcodeInput').value = '';
+          await refreshLogs();
+        } catch (err) {
+          showMsg(loginBanner, 'error', err.message);
+        }
+      });
+
+      logoutBtn.addEventListener('click', async function () {
+        await gasCall('logoutSession', state.sessionToken);
+        state.sessionToken = '';
+        appMain.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        loginCard.classList.remove('hidden');
+      });
+
+      document.getElementById('inspectBtn').addEventListener('click', async function () {
+        var url = document.getElementById('urlInput').value;
+        try {
+          var res = await gasCall('inspectYouTubeVideo', state.sessionToken, url);
+          if (!res.ok) {
+            showMsg(mainBanner, 'error', res.error);
+            return;
+          }
+          state.inspected = res.video;
+          document.getElementById('pvTitle').textContent = res.video.title;
+          document.getElementById('pvChannel').textContent = res.video.channelTitle;
+          document.getElementById('pvLicense').textContent = res.video.licenseLabel;
+          document.getElementById('pvFilename').textContent =
+            res.video.sanitizedTitle + '.' + document.getElementById('formatSelect').value;
+          previewArea.classList.remove('hidden');
+          showMsg(mainBanner, res.video.isCreativeCommons ? 'ok' : 'info', res.video.licenseLabel);
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      document.getElementById('saveSheetBtn').addEventListener('click', async function () {
+        if (!state.inspected) return;
+        try {
+          await gasCall('appendTaskLog', state.sessionToken, {
+            url: state.inspected.canonicalUrl,
+            videoId: state.inspected.videoId,
+            title: state.inspected.title,
+            format: document.getElementById('formatSelect').value,
+            quality: document.getElementById('qualitySelect').value,
+            licenseCode: state.inspected.licenseCode,
+            status: 'cloud_logged'
+          });
+          showMsg(mainBanner, 'ok', '已寫入 Google Sheets 雲端紀錄。');
+          await refreshLogs();
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      document.getElementById('localBridgeBtn').addEventListener('click', async function () {
+        if (!state.inspected) return;
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(baseUrl)) {
+          showMsg(mainBanner, 'error', '本機 Spoke 網址僅允許 http://127.0.0.1:PORT 或 http://localhost:PORT');
+          return;
+        }
+        if (!token) {
+          showMsg(mainBanner, 'error', '請先輸入本機 Spoke 的配對 Token');
+          return;
+        }
+        try {
+          showMsg(mainBanner, 'info', '正在呼叫本機 Spoke 下載與轉檔...');
+          var resp = await fetch(baseUrl + '/api/download', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-YT22-Token': token
+            },
+            body: JSON.stringify({
+              url: state.inspected.canonicalUrl,
+              format: document.getElementById('formatSelect').value,
+              quality: document.getElementById('qualitySelect').value,
+              strictCcOnly: true
+            })
+          });
+          var data = await resp.json();
+          if (!resp.ok || !data.ok) {
+            throw new Error(data.error || '本機執行失敗');
+          }
+          await gasCall('appendTaskLog', state.sessionToken, {
+            url: state.inspected.canonicalUrl,
+            videoId: state.inspected.videoId,
+            title: state.inspected.title,
+            format: document.getElementById('formatSelect').value,
+            quality: document.getElementById('qualitySelect').value,
+            licenseCode: data.record.licenseCode,
+            status: 'completed_local',
+            localPath: data.record.filePath
+          });
+          showMsg(mainBanner, 'ok', '本機轉檔完成並已同步紀錄至 Google Sheets：' + data.record.sanitizedFilename);
+          await refreshLogs();
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      document.getElementById('backupDriveBtn').addEventListener('click', async function () {
+        try {
+          var res = await gasCall('exportLogsToDriveCsv', state.sessionToken);
+          showMsg(mainBanner, 'ok', '已備份至 Google Drive：' + res.fileName);
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', refreshLogs);
+      document.getElementById('tabActiveBtn').addEventListener('click', function () {
+        state.showTrash = false;
+        refreshLogs();
+      });
+      document.getElementById('tabTrashBtn').addEventListener('click', function () {
+        state.showTrash = true;
+        refreshLogs();
+      });
+
+      gasCall('getAppBootstrap').then(function (boot) {
+        if (boot.authorizedEmail) {
+          userBadge.className = 'pill ok';
+          userBadge.textContent = '白名單帳號：' + boot.userEmail;
+        } else {
+          userBadge.className = 'pill danger';
+          userBadge.textContent = '未授權帳號';
+          showMsg(loginBanner, 'error', boot.authError || '帳號未授權');
+        }
+      }).catch(function (err) {
+        userBadge.className = 'pill danger';
+        userBadge.textContent = '連線錯誤';
+        showMsg(loginBanner, 'error', err.message);
+      });
+    })();
+  </script>
+</body>
+</html>

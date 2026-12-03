@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>yt22mp3 轉檔APP — 無廣告安全本機工作站</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #131a2e;
+      --panel-alt: #19223c;
+      --border: #273356;
+      --text: #eef2ff;
+      --muted: #9aa7c7;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+      background: radial-gradient(circle at top right, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 18px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: 0.3px;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .pill.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
+    .pill.warn { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
+    .pill.danger { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .card {
+      background: rgba(19, 26, 46, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+    .card-title {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .input-group {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    input[type="url"], input[type="text"], select {
+      background: #0d1324;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input[type="url"]:focus, input[type="text"]:focus, select:focus {
+      border-color: var(--accent);
+    }
+    .url-input {
+      flex: 1 1 320px;
+    }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: translateY(1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent-strong); color: #fff; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .field select { width: 100%; }
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .preview-box {
+      display: none;
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      gap: 16px;
+      align-items: flex-start;
+    }
+    .preview-box.visible { display: flex; flex-wrap: wrap; }
+    .preview-thumb {
+      width: 220px;
+      max-width: 100%;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #090d1a;
+    }
+    .preview-meta { flex: 1 1 300px; }
+    .preview-meta h3 { margin: 0 0 6px; font-size: 1.08rem; }
+    .meta-line {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin: 4px 0;
+      word-break: break-all;
+    }
+    .filename-chip {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: #0d1324;
+      border: 1px dashed var(--accent);
+      color: #bae6fd;
+      font-family: Consolas, monospace;
+      font-size: 0.85rem;
+      word-break: break-all;
+    }
+    .banner {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .banner.visible { display: block; }
+    .banner.info { background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: #bae6fd; }
+    .banner.ok { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.4); color: #bbf7d0; }
+    .banner.error { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tab-buttons { display: flex; gap: 8px; }
+    .tab-btn.active { background: var(--accent-strong); color: #fff; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th { color: var(--muted); font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+    .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+    .hint-code {
+      background: #0b1020;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+      overflow-x: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>yt22mp3 轉檔APP (本機 Spoke 工作站)</h1>
+        <p>零廣告・安全白名單網址檢查・保留原影片名稱・本機記錄檔與軟刪除復原</p>
+      </div>
+      <div class="status-row">
+        <span id="badgeYtdlp" class="pill warn">檢測 yt-dlp...</span>
+        <span id="badgeFfmpeg" class="pill warn">檢測 ffmpeg...</span>
+        <span id="badgeSecurity" class="pill ok">CSRF Token 已鎖定</span>
+      </div>
+    </header>
+
+    <section id="diagAlert" class="card" style="display:none;">
+      <h2 class="card-title">本機轉檔工具尚待安裝</h2>
+      <p style="margin:0 0 8px; color: var(--muted); font-size:0.9rem;">
+        本機網頁與記錄系統已就緒；若要實際執行 YouTube 影片下載與 MP3 轉檔，請於 Windows PowerShell 安裝免費開源工具 <code>yt-dlp</code> 與 <code>ffmpeg</code> 後重新整理：
+      </p>
+      <div class="hint-code">winget install yt-dlp.yt-dlp Gyan.FFmpeg</div>
+    </section>
+
+    <section class="card">
+      <h2 class="card-title">1. 輸入 YouTube 影片網址並檢查授權與原片名</h2>
+      <div class="input-group">
+        <input id="urlInput" class="url-input" type="url" placeholder="貼上 https://www.youtube.com/watch?v=... 或 https://youtu.be/..." autocomplete="off" />
+        <button id="inspectBtn" class="btn-primary" type="button">解析影片資訊</button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="field">
+          <label for="formatSelect">輸出格式</label>
+          <select id="formatSelect">
+            <option value="mp4">MP4 影片 (影像 + 音訊)</option>
+            <option value="mp3">MP3 音樂 (純音訊轉檔)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="qualitySelect">畫質 / 音質</label>
+          <select id="qualitySelect"></select>
+        </div>
+      </div>
+
+      <label class="toggle-row">
+        <input id="strictCcCheckbox" type="checkbox" checked />
+        <span><strong>嚴格無限制版權模式</strong>：僅允許下載明確標示為 Creative Commons (CC BY) 之影片</span>
+      </label>
+
+      <div id="statusBanner" class="banner"></div>
+
+      <div id="previewBox" class="preview-box">
+        <img id="previewThumb" class="preview-thumb" alt="影片縮圖" />
+        <div class="preview-meta">
+          <h3 id="previewTitle"></h3>
+          <div class="meta-line">頻道：<span id="previewChannel"></span> ｜ 時長：<span id="previewDuration"></span></div>
+          <div class="meta-line">授權狀態：<span id="previewLicense" class="pill warn"></span></div>
+          <div class="meta-line">預計保留檔名：</div>
+          <div id="previewFilename" class="filename-chip"></div>
+          <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="downloadBtn" class="btn-success" type="button">開始下載 / 轉檔至本機</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="tabs">
+        <div class="tab-buttons">
+          <button id="tabActiveBtn" class="btn-secondary tab-btn active" type="button">下載紀錄</button>
+          <button id="tabTrashBtn" class="btn-secondary tab-btn" type="button">軟刪除資源回收桶</button>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="exportCsvBtn" class="btn-secondary" type="button">匯出本機 CSV 紀錄檔</button>
+          <button id="refreshLogsBtn" class="btn-secondary" type="button">重新整理</button>
+        </div>
+      </div>
+      <p id="logPathHint" class="meta-line" style="margin-bottom:10px;"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>時間</th>
+              <th>保留檔名</th>
+              <th>格式</th>
+              <th>授權</th>
+              <th>狀態</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="logsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script src="/shared/validation.js"></script>
+  <script>
+    (function () {
+      'use strict';
+      var V = window.YT22Validation;
+      var state = {
+        token: '',
+        inspectedVideo: null,
+        showTrash: false,
+        diagnostics: null
+      };
+
+      var urlInput = document.getElementById('urlInput');
+      var inspectBtn = document.getElementById('inspectBtn');
+      var formatSelect = document.getElementById('formatSelect');
+      var qualitySelect = document.getElementById('qualitySelect');
+      var strictCcCheckbox = document.getElementById('strictCcCheckbox');
+      var statusBanner = document.getElementById('statusBanner');
+      var previewBox = document.getElementById('previewBox');
+      var previewThumb = document.getElementById('previewThumb');
+      var previewTitle = document.getElementById('previewTitle');
+      var previewChannel = document.getElementById('previewChannel');
+      var previewDuration = document.getElementById('previewDuration');
+      var previewLicense = document.getElementById('previewLicense');
+      var previewFilename = document.getElementById('previewFilename');
+      var downloadBtn = document.getElementById('downloadBtn');
+      var logsBody = document.getElementById('logsBody');
+      var logPathHint = document.getElementById('logPathHint');
+      var tabActiveBtn = document.getElementById('tabActiveBtn');
+      var tabTrashBtn = document.getElementById('tabTrashBtn');
+
+      function showBanner(type, text) {
+        statusBanner.className = 'banner visible ' + type;
+        statusBanner.textContent = text;
+      }
+
+      function hideBanner() {
+        statusBanner.className = 'banner';
+        statusBanner.textContent = '';
+      }
+
+      function populateQualityOptions() {
+        var fmt = formatSelect.value;
+        qualitySelect.innerHTML = '';
+        var opts = fmt === 'mp3'
+          ? [
+              { value: '320', label: '320 kbps (高音質)' },
+              { value: '192', label: '192 kbps (標準建議)' },
+              { value: '128', label: '128 kbps (輕量)' }
+            ]
+          : [
+              { value: '1080', label: '1080p Full HD' },
+              { value: '720', label: '720p HD (標準建議)' },
+              { value: '480', label: '480p 輕量' },
+              { value: 'best', label: '最佳可用畫質' }
+            ];
+        opts.forEach(function (o) {
+          var el = document.createElement('option');
+          el.value = o.value;
+          el.textContent = o.label;
+          qualitySelect.appendChild(el);
+        });
+        if (opts.length > 1) qualitySelect.selectedIndex = 1;
+        updateFilenamePreview();
+      }
+
+      function updateFilenamePreview() {
+        if (!state.inspectedVideo) return;
+        var base = state.inspectedVideo.sanitizedTitle || V.sanitizeFilename(state.inspectedVideo.title, state.inspectedVideo.videoId);
+        previewFilename.textContent = base + '.' + formatSelect.value;
+      }
+
+      async function apiFetch(url, options) {
+        var opts = options || {};
+        var headers = Object.assign({}, opts.headers || {});
+        if (state.token) {
+          headers['X-YT22-Token'] = state.token;
+        }
+        if (opts.body && !headers['Content-Type']) {
+          headers['Content-Type'] = 'application/json';
+        }
+        var resp = await fetch(url, Object.assign({}, opts, { headers: headers }));
+        var data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || ('請求失敗 (' + resp.status + ')'));
+        }
+        return data;
+      }
+
+      function renderDiagnostics(diag) {
+        state.diagnostics = diag;
+        var yBadge = document.getElementById('badgeYtdlp');
+        var fBadge = document.getElementById('badgeFfmpeg');
+        var alertBox = document.getElementById('diagAlert');
+
+        if (diag.ytDlp && diag.ytDlp.available) {
+          yBadge.className = 'pill ok';
+          yBadge.textContent = 'yt-dlp 就緒 (' + diag.ytDlp.version + ')';
+        } else {
+          yBadge.className = 'pill danger';
+          yBadge.textContent = '未偵測到 yt-dlp';
+        }
+
+        if (diag.ffmpeg && diag.ffmpeg.available) {
+          fBadge.className = 'pill ok';
+          fBadge.textContent = 'ffmpeg 就緒';
+        } else {
+          fBadge.className = 'pill warn';
+          fBadge.textContent = '未偵測到 ffmpeg (MP3 需使用)';
+        }
+
+        alertBox.style.display = (diag.ytDlp && diag.ytDlp.available && diag.ffmpeg && diag.ffmpeg.available) ? 'none' : 'block';
+      }
+
+      function renderVideoPreview(video) {
+        state.inspectedVideo = video;
+        previewTitle.textContent = video.title;
+        previewChannel.textContent = video.channelTitle;
+        previewDuration.textContent = video.durationText;
+        previewLicense.textContent = video.licenseLabel;
+        previewLicense.className = 'pill ' + (video.isCreativeCommons ? 'ok' : 'warn');
+
+        if (video.thumbnailUrl && /^https:\/\/(i\.ytimg\.com|img\.youtube\.com)\//.test(video.thumbnailUrl)) {
+          previewThumb.src = video.thumbnailUrl;
+          previewThumb.style.display = 'block';
+        } else {
+          previewThumb.removeAttribute('src');
+          previewThumb.style.display = 'none';
+        }
+
+        updateFilenamePreview();
+        previewBox.classList.add('visible');
+      }
+
+      function renderLogs(items) {
+        logsBody.textContent = '';
+        if (!items || items.length === 0) {
+          var tr = document.createElement('tr');
+          var td = document.createElement('td');
+          td.colSpan = 6;
+          td.style.color = 'var(--muted)';
+          td.textContent = state.showTrash ? '資源回收桶目前是空的。' : '尚無本機下載紀錄。';
+          tr.appendChild(td);
+          logsBody.appendChild(tr);
+          return;
+        }
+
+        items.forEach(function (item) {
+          var tr = document.createElement('tr');
+
+          var tdTime = document.createElement('td');
+          tdTime.textContent = (item.createdAt || '').replace('T', ' ').slice(0, 19);
+
+          var tdName = document.createElement('td');
+          tdName.textContent = item.sanitizedFilename || item.originalTitle;
+
+          var tdFmt = document.createElement('td');
+          tdFmt.textContent = String(item.format || '').toUpperCase() + (item.quality ? ' (' + item.quality + ')' : '');
+
+          var tdLic = document.createElement('td');
+          tdLic.textContent = item.licenseCode === 'creativeCommon' ? 'CC 授權' : item.licenseCode;
+
+          var tdStatus = document.createElement('td');
+          tdStatus.textContent = item.isDeleted ? '已軟刪除' : item.status;
+
+          var tdAct = document.createElement('td');
+          tdAct.className = 'actions-cell';
+
+          if (!item.isDeleted) {
+            var dlLink = document.createElement('button');
+            dlLink.type = 'button';
+            dlLink.className = 'btn-secondary';
+            dlLink.textContent = '另存檔案';
+            dlLink.addEventListener('click', function () {
+              window.location.href = '/api/file/' + encodeURIComponent(item.recordId) + '?token=' + encodeURIComponent(state.token);
+            });
+
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn-danger';
+            delBtn.textContent = '軟刪除';
+            delBtn.addEventListener('click', function () { handleSoftDelete(item.recordId); });
+
+            tdAct.appendChild(dlLink);
+            tdAct.appendChild(delBtn);
+          } else {
+            var resBtn = document.createElement('button');
+            resBtn.type = 'button';
+            resBtn.className = 'btn-success';
+            resBtn.textContent = '復原';
+            resBtn.addEventListener('click', function () { handleRestore(item.recordId); });
+            tdAct.appendChild(resBtn);
+          }
+
+          tr.appendChild(tdTime);
+          tr.appendChild(tdName);
+          tr.appendChild(tdFmt);
+          tr.appendChild(tdLic);
+          tr.appendChild(tdStatus);
+          tr.appendChild(tdAct);
+          logsBody.appendChild(tr);
+        });
+      }
+
+      async function loadLogs() {
+        try {
+          var data = await apiFetch('/api/logs?includeDeleted=' + (state.showTrash ? 'true' : 'false'));
+          var filtered = state.showTrash
+            ? data.items.filter(function (x) { return x.isDeleted; })
+            : data.items.filter(function (x) { return !x.isDeleted; });
+          renderLogs(filtered);
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      }
+
+      async function handleInspect() {
+        hideBanner();
+        var check = V.parseYouTubeUrl(urlInput.value);
+        if (!check.valid) {
+          showBanner('error', check.error);
+          return;
+        }
+        inspectBtn.disabled = true;
+        showBanner('info', '正在安全解析影片資訊與版權授權...');
+        try {
+          var data = await apiFetch('/api/inspect', {
+            method: 'POST',
+            body: JSON.stringify({ url: check.canonicalUrl })
+          });
+          renderVideoPreview(data.video);
+          if (data.video.isCreativeCommons) {
+            showBanner('ok', '已確認為 Creative Commons 無限制授權影片，可安全下載。');
+          } else {
+            showBanner('warn' === 'warn' ? 'info' : 'info', '提醒：此影片未標示為 Creative Commons。若嚴格模式開啟將阻擋下載。');
+          }
+        } catch (err) {
+          showBanner('error', err.message);
+        } finally {
+          inspectBtn.disabled = false;
+        }
+      }
+
+      async function handleDownload() {
+        if (!state.inspectedVideo) return;
+        downloadBtn.disabled = true;
+        showBanner('info', '正在下載並轉換為 ' + formatSelect.value.toUpperCase() + '，請稍候...');
+        try {
+          var data = await apiFetch('/api/download', {
+            method: 'POST',
+            body: JSON.stringify({
+              url: state.inspectedVideo.canonicalUrl,
+              format: formatSelect.value,
+              quality: qualitySelect.value,
+              strictCcOnly: strictCcCheckbox.checked
+            })
+          });
+          showBanner('ok', '完成！已保留原片名儲存為：' + data.record.sanitizedFilename);
+          await loadLogs();
+        } catch (err) {
+          showBanner('error', err.message);
+        } finally {
+          downloadBtn.disabled = false;
+        }
+      }
+
+      async function handleSoftDelete(recordId) {
+        try {
+          await apiFetch('/api/soft-delete', {
+            method: 'POST',
+            body: JSON.stringify({ recordId: recordId })
+          });
+          showBanner('ok', '已移至軟刪除資源回收桶，隨時可復原。');
+          await loadLogs();
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      }
+
+      async function handleRestore(recordId) {
+        try {
+          await apiFetch('/api/restore', {
+            method: 'POST',
+            body: JSON.stringify({ recordId: recordId })
+          });
+          showBanner('ok', '已成功復原紀錄與本機檔案。');
+          await loadLogs();
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      }
+
+      formatSelect.addEventListener('change', populateQualityOptions);
+      inspectBtn.addEventListener('click', handleInspect);
+      downloadBtn.addEventListener('click', handleDownload);
+      document.getElementById('refreshLogsBtn').addEventListener('click', loadLogs);
+      document.getElementById('exportCsvBtn').addEventListener('click', function () {
+        window.location.href = '/api/logs/csv?token=' + encodeURIComponent(state.token);
+      });
+      tabActiveBtn.addEventListener('click', function () {
+        state.showTrash = false;
+        tabActiveBtn.classList.add('active');
+        tabTrashBtn.classList.remove('active');
+        loadLogs();
+      });
+      tabTrashBtn.addEventListener('click', function () {
+        state.showTrash = true;
+        tabTrashBtn.classList.add('active');
+        tabActiveBtn.classList.remove('active');
+        loadLogs();
+      });
+
+      populateQualityOptions();
+
+      (async function init() {
+        try {
+          var boot = await apiFetch('/api/bootstrap');
+          state.token = boot.localToken || '';
+          renderDiagnostics(boot.diagnostics);
+          logPathHint.textContent = '本機記錄檔路徑：' + boot.paths.jsonlPath + '（同步匯出：' + boot.paths.csvPath + '）';
+          await loadLogs();
+        } catch (err) {
+          showBanner('error', '初始化失敗：' + err.message);
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
