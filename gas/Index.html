@@ -200,6 +200,7 @@
           <div class="row">
             <input id="localDownloadDirInput" type="text" style="flex:1 1 280px;" placeholder="本機下載資料夾路徑..." />
             <button id="pickFolderBtn" class="btn-secondary" type="button">📁 瀏覽資料夾...</button>
+            <button id="openDownloadDirBtn" class="btn-secondary" type="button">📂 開啟目前資料夾</button>
             <button id="saveDirBtn" class="btn-primary" type="button">套用並記住</button>
             <button id="resetDirBtn" class="btn-secondary" type="button">重設為預設</button>
           </div>
@@ -311,7 +312,7 @@
             </label>
             <label style="display:flex; align-items:center; gap:8px; margin-top:6px; color:var(--muted); font-size:0.86rem;">
               <input id="autoUploadDriveCheck" type="checkbox" />
-              <span><strong>同步上傳雲端</strong>：轉檔完成後自動依上述檔名上傳至 Drive「檔案存取區」（限 25MB 內）</span>
+              <span><strong>同步上傳雲端</strong>：轉檔完成後自動依上述檔名上傳至 Drive「檔案存取區」（支援大檔分塊續傳）</span>
             </label>
           </div>
           <div class="row" style="margin-top:12px;">
@@ -349,7 +350,7 @@
             </div>
           </div>
           <div class="row" style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(34,197,94,0.28);">
-            <input id="manualCloudRenameInput" type="text" style="flex:1 1 260px;" placeholder="可改寫上傳至 Drive 的檔名 (≤25MB)..." />
+            <input id="manualCloudRenameInput" type="text" style="flex:1 1 260px;" placeholder="可改寫上傳至 Drive 的檔名（支援大檔分塊上傳）..." />
             <button id="manualCloudUploadBtn" class="btn-secondary" type="button">☁️ 以此檔名上傳至 Drive 檔案存取區</button>
           </div>
         </div>
@@ -395,7 +396,7 @@
         <div class="row" style="margin-bottom:12px;">
           <input id="deviceFileInput" type="file" accept=".mp4,.mp3,.csv,.txt" style="flex:1 1 220px;" />
           <input id="deviceUploadNameInput" type="text" placeholder="上傳檔名（選檔後可手動修改）" style="flex:1 1 240px;" />
-          <button id="deviceUploadBtn" class="btn-success" type="button">上傳至檔案存取區 (≤25MB)</button>
+          <button id="deviceUploadBtn" class="btn-success" type="button">上傳至檔案存取區（支援大檔續傳）</button>
         </div>
         <div style="overflow-x:auto;">
           <table>
@@ -733,22 +734,138 @@
         }
       }
 
-      async function uploadLocalRecordToDrive(record, overrideName) {
+      function xhrRequest(method, url, headers, body) {
+        return new Promise(function (resolve, reject) {
+          var xhr = new XMLHttpRequest();
+          xhr.open(method, url, true);
+          Object.keys(headers || {}).forEach(function (k) {
+            xhr.setRequestHeader(k, headers[k]);
+          });
+          xhr.onload = function () {
+            resolve({
+              status: xhr.status,
+              statusText: xhr.statusText,
+              responseText: xhr.responseText || '',
+              location: xhr.getResponseHeader('Location') || ''
+            });
+          };
+          xhr.onerror = function () {
+            reject(new Error('網路連線中斷（可能是跨網域或網路不穩）'));
+          };
+          xhr.send(body || null);
+        });
+      }
+
+      async function uploadChunksToDriveResumable(opts) {
+        var CHUNK_SIZE = 4 * 1024 * 1024; // 4 MiB = 16 * 256 KiB (aligned for Drive v3)
+        var total = Number(opts.fileSizeBytes || 0);
+        if (!total || total <= 0) {
+          throw new Error('找不到有效的檔案大小，無法啟動分塊上傳');
+        }
+        var prep = await gasCall('prepareDriveResumableUpload', state.sessionToken, {
+          filename: opts.filename,
+          ext: opts.ext,
+          videoId: opts.videoId || '',
+          fileSizeBytes: total
+        });
+
+        var initRes = await xhrRequest(
+          'POST',
+          'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size,webViewLink',
+          {
+            Authorization: 'Bearer ' + prep.accessToken,
+            'Content-Type': 'application/json; charset=UTF-8',
+            'X-Upload-Content-Type': prep.mimeType,
+            'X-Upload-Content-Length': String(total)
+          },
+          JSON.stringify({
+            name: prep.fileName,
+            parents: [prep.folderId],
+            mimeType: prep.mimeType
+          })
+        );
+
+        if ((initRes.status !== 200 && initRes.status !== 201) || !initRes.location) {
+          throw new Error('無法建立 Google Drive 分塊上傳工作階段 (' + initRes.status + ')');
+        }
+
+        var uploadUrl = initRes.location;
+        var start = 0;
+        while (start < total) {
+          var end = Math.min(start + CHUNK_SIZE, total);
+          var chunkBlob = await opts.readChunkFn(start, end);
+          var putRes = await xhrRequest(
+            'PUT',
+            uploadUrl,
+            {
+              'Content-Type': prep.mimeType,
+              'Content-Range': 'bytes ' + start + '-' + (end - 1) + '/' + total
+            },
+            chunkBlob
+          );
+
+          if (putRes.status === 200 || putRes.status === 201) {
+            if (typeof opts.onProgress === 'function') opts.onProgress(100, total, total);
+            var parsed = JSON.parse(putRes.responseText || '{}');
+            return {
+              ok: true,
+              fileId: parsed.id || '',
+              fileName: parsed.name || prep.fileName,
+              url: parsed.webViewLink || ''
+            };
+          }
+          if (putRes.status === 308) {
+            start = end;
+            if (typeof opts.onProgress === 'function') {
+              opts.onProgress(Math.min(99, Math.round((start / total) * 100)), start, total);
+            }
+            continue;
+          }
+          throw new Error('Drive 分塊上傳失敗 (HTTP ' + putRes.status + '): ' + putRes.responseText.slice(0, 160));
+        }
+        throw new Error('上傳未收到 Drive 完成回應');
+      }
+
+      async function uploadLocalRecordToDrive(record, overrideName, onProgress) {
         var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
         var token = document.getElementById('localTokenInput').value.trim();
-        var b64Resp = await fetch(baseUrl + '/api/file-base64/' + encodeURIComponent(record.recordId), {
-          headers: { 'X-YT22-Token': token }
-        });
-        var b64Data = await b64Resp.json();
-        if (!b64Resp.ok || !b64Data.ok) {
-          throw new Error(b64Data.error || '無法讀取本機檔案上傳');
+        var targetName = (overrideName || '').trim() || record.sanitizedFilename;
+        var fileSize = Number(record.fileSizeBytes || 0);
+
+        if (fileSize > 0 && fileSize <= 15 * 1024 * 1024) {
+          var b64Resp = await fetch(baseUrl + '/api/file-base64/' + encodeURIComponent(record.recordId), {
+            headers: { 'X-YT22-Token': token }
+          });
+          var b64Data = await b64Resp.json();
+          if (!b64Resp.ok || !b64Data.ok) {
+            throw new Error(b64Data.error || '無法讀取本機檔案上傳');
+          }
+          return gasCall('uploadMediaToDriveFolder', state.sessionToken, {
+            filename: (overrideName || '').trim() || b64Data.filename,
+            ext: b64Data.ext,
+            videoId: record.videoId,
+            base64Data: b64Data.base64Data
+          });
         }
-        var targetName = (overrideName || '').trim() || b64Data.filename;
-        return gasCall('uploadMediaToDriveFolder', state.sessionToken, {
+
+        return uploadChunksToDriveResumable({
           filename: targetName,
-          ext: b64Data.ext,
+          ext: record.format,
           videoId: record.videoId,
-          base64Data: b64Data.base64Data
+          fileSizeBytes: fileSize,
+          onProgress: onProgress,
+          readChunkFn: async function (start, end) {
+            var resp = await fetch(baseUrl + '/api/file/' + encodeURIComponent(record.recordId), {
+              headers: {
+                'X-YT22-Token': token,
+                Range: 'bytes=' + start + '-' + (end - 1)
+              }
+            });
+            if (!resp.ok && resp.status !== 206) {
+              throw new Error('從本機讀取檔案分塊失敗 (' + resp.status + ')');
+            }
+            return resp.blob();
+          }
         });
       }
 
@@ -844,6 +961,22 @@
 
       document.getElementById('pickFolderBtn').addEventListener('click', function () {
         openFolderBrowser(document.getElementById('localDownloadDirInput').value.trim());
+      });
+      document.getElementById('openDownloadDirBtn').addEventListener('click', async function () {
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        try {
+          var resp = await fetch(baseUrl + '/api/settings/open-folder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-YT22-Token': token },
+            body: '{}'
+          });
+          var data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || '開啟資料夾失敗');
+          showMsg(mainBanner, 'ok', '已開啟本機下載資料夾：' + data.dirPath);
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
       });
       document.getElementById('closeModalBtn').addEventListener('click', function () {
         folderModal.classList.remove('visible');
@@ -1177,14 +1310,14 @@
                 var driveFileId = '';
                 var cloudNote = '';
                 if (autoUploadDriveCheck.checked) {
-                  if (job.record.fileSizeBytes <= 25 * 1024 * 1024) {
-                    progressPhase.textContent = '正在同步上傳至 Drive「檔案存取區」...';
-                    var upRes = await uploadLocalRecordToDrive(job.record, customFilenameInput.value.trim());
-                    driveFileId = upRes.fileId || '';
-                    cloudNote = '（已同步上傳雲端 Drive）';
-                  } else {
-                    cloudNote = '（檔案超過 25MB，僅儲存於本機，未自動上傳 Drive）';
-                  }
+                  progressPhase.textContent = '正在同步上傳至 Drive「檔案存取區」...';
+                  var upRes = await uploadLocalRecordToDrive(job.record, customFilenameInput.value.trim(), function (pct) {
+                    progressPhase.textContent = '正在分塊上傳至 Drive「檔案存取區」 (' + pct + '%)...';
+                    progressPercent.textContent = pct + '%';
+                    progressFill.style.width = pct + '%';
+                  });
+                  driveFileId = upRes.fileId || '';
+                  cloudNote = '（已同步上傳雲端 Drive）';
                 }
                 if (syncSheetsCheck.checked) {
                   await gasCall('appendTaskLog', state.sessionToken, {
@@ -1229,7 +1362,9 @@
         if (!state.lastCompletedRecord) return;
         try {
           showMsg(mainBanner, 'info', '正在以指定檔名上傳至 Drive 檔案存取區...');
-          var upRes = await uploadLocalRecordToDrive(state.lastCompletedRecord, manualCloudRenameInput.value.trim());
+          var upRes = await uploadLocalRecordToDrive(state.lastCompletedRecord, manualCloudRenameInput.value.trim(), function (pct) {
+            showMsg(mainBanner, 'info', '正在分塊上傳至 Drive 檔案存取區 (' + pct + '%)...');
+          });
           showMsg(mainBanner, 'ok', '已成功上傳至 Drive 檔案存取區：' + upRes.fileName);
           await refreshDriveFiles();
         } catch (err) {
@@ -1264,39 +1399,56 @@
         }
       });
 
-      document.getElementById('deviceUploadBtn').addEventListener('click', function () {
+      document.getElementById('deviceUploadBtn').addEventListener('click', async function () {
         var input = document.getElementById('deviceFileInput');
         var file = input.files && input.files[0];
         if (!file) {
           showMsg(mainBanner, 'error', '請先選擇要上傳的 MP4 / MP3 / CSV 檔案');
           return;
         }
-        if (file.size > 25 * 1024 * 1024) {
-          showMsg(mainBanner, 'error', '檔案超過 25MB，超過 GAS 單次上傳限制');
+        if (file.size > 1024 * 1024 * 1024) {
+          showMsg(mainBanner, 'error', '單檔不可超過 1 GB 上限');
           return;
         }
         var ext = (file.name.split('.').pop() || '').toLowerCase();
         var customName = document.getElementById('deviceUploadNameInput').value.trim() || file.name;
-        var reader = new FileReader();
-        reader.onload = async function () {
-          try {
-            var resStr = String(reader.result || '');
-            var base64Data = resStr.indexOf(',') !== -1 ? resStr.split(',')[1] : resStr;
+        try {
+          var upRes;
+          if (file.size <= 15 * 1024 * 1024) {
             showMsg(mainBanner, 'info', '正在上傳至 Drive「檔案存取區」...');
-            var upRes = await gasCall('uploadMediaToDriveFolder', state.sessionToken, {
+            var base64Data = await new Promise(function (resolve, reject) {
+              var reader = new FileReader();
+              reader.onload = function () {
+                var resStr = String(reader.result || '');
+                resolve(resStr.indexOf(',') !== -1 ? resStr.split(',')[1] : resStr);
+              };
+              reader.onerror = function () { reject(new Error('讀取檔案失敗')); };
+              reader.readAsDataURL(file);
+            });
+            upRes = await gasCall('uploadMediaToDriveFolder', state.sessionToken, {
               filename: customName,
               ext: ext,
               base64Data: base64Data
             });
-            showMsg(mainBanner, 'ok', '已成功上傳至檔案存取區：' + upRes.fileName);
-            input.value = '';
-            document.getElementById('deviceUploadNameInput').value = '';
-            await refreshDriveFiles();
-          } catch (err) {
-            showMsg(mainBanner, 'error', err.message);
+          } else {
+            showMsg(mainBanner, 'info', '檔案較大，正在分塊續傳至 Drive「檔案存取區」...');
+            upRes = await uploadChunksToDriveResumable({
+              filename: customName,
+              ext: ext,
+              fileSizeBytes: file.size,
+              readChunkFn: function (start, end) { return file.slice(start, end); },
+              onProgress: function (pct) {
+                showMsg(mainBanner, 'info', '正在分塊上傳至 Drive「檔案存取區」 (' + pct + '%)...');
+              }
+            });
           }
-        };
-        reader.readAsDataURL(file);
+          showMsg(mainBanner, 'ok', '已成功上傳至檔案存取區：' + upRes.fileName);
+          input.value = '';
+          document.getElementById('deviceUploadNameInput').value = '';
+          await refreshDriveFiles();
+        } catch (err) {
+          showMsg(mainBanner, 'error', err.message);
+        }
       });
 
       document.getElementById('refreshDriveBtn').addEventListener('click', refreshDriveFiles);

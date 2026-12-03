@@ -1,7 +1,7 @@
 # 開發工作記錄與待辦清單 (TODO_LIST) — yt22mp3 轉檔APP
 
 > 最後更新時間：2026-12-03（Asia/Taipei）  
-> 目前部署版本：GAS Web App `@10` / GitHub `cs22study/yt22mp3` (`main`)
+> 目前部署版本：GAS Web App `@11` / GitHub `cs22study/yt22mp3` (`main`)
 
 ---
 
@@ -27,16 +27,20 @@
   - 修正 `yt-dlp` 子程序 Windows CP950 編碼亂碼（設定 `PYTHONUTF8=1`、`PYTHONIOENCODING=utf-8`）。
   - 新增 `formatYtDlpError` 清楚回報「Sign in to confirm you're not a bot」驗證阻擋（絕不自動繞過或破解）。
   - 在 `local-app/storage.js`、`local-app/media-engine.js`、`local-app/server.js`、本機工作站及 GAS Cloud Hub 的 Step 1 新增預設收合「自訂本機 `cookies.txt`」進階選項（支援網頁匯入託管、手動指定本機路徑、即時開關、一鍵停用並清除，全程純本機儲存不上雲）。
-  - 完成 25 項自動化單元與整合測試（`node --test tests/*.test.js` 全數 `25/25` 通過）。
+- [x] **無黑框背景執行、檔案總管開啟強化與突破 25MB 雲端上傳 (`@11`)**
+  - **做法 A 無感背景化**：新增 `start-local-silent.vbs`、`enable-autostart.bat`、`disable-autostart.bat`，並更新 `start-local.bat` / `restart-local.bat` 預設改以無黑框背景常駐執行（保留 `--console` 除錯選項），執行日誌輸出至 `local-app/logs/server-stdout.log`。
+  - **改善網頁呼叫檔案總管**：將 `openShellImpl` (`reveal` / `openDir`) 改為透過 `-EncodedCommand` 呼叫 Windows `Shell.Application` COM + Win32 `AllowSetForegroundWindow` / `SetForegroundWindow`，支援含中文、逗號與表情符號檔名並強制將視窗拉至前景；同步修正 `defaultPickWindowsFolder` 視窗前景鎖定問題，並於 Step 1 新增「📂 開啟目前資料夾」按鈕 (`POST /api/settings/open-folder`)。
+  - **突破 25MB 雲端上傳限制**：於 `gas/Storage.gs` 新增 `prepareDriveResumableUpload`（支援大檔授權至鎖定 `ALLOWED_DRIVE_FOLDER_ID`，上限 1GB），於 `local-app/server.js` 開放 `Range` CORS 標頭，並在 `gas/Index.html` 實作 Google Drive v3 **4 MiB 分塊斷點續傳**，超過 15MB 之大型 MP3 / MP4（如 86MB–123MB 長音樂檔）皆可自動同步或手動分段上傳並顯示即時百分比。
+  - 完成 26 項自動化單元與整合測試（`node --test tests/*.test.js` 全數 `26/26` 通過）。
 
 ---
 
 ## 二、 進行中 / 使用者端驗證項目 (Pending Verification)
 
 - [ ] **待使用者實際驗證**：
-  1. 待 IP 冷卻解除或於瀏覽器確認 YouTube 登入狀態後，重新測試 Step 2 解析與 Step 3 下載轉檔。
-  2. 如需啟用 `cookies.txt` 進階選項：於 Step 1 展開「🔑 進階驗證選項（選用）：自訂本機 cookies.txt」，匯入從自己瀏覽器匯出的 Netscape 格式 `cookies.txt`（僅存於本機 `127.0.0.1`，不進雲端），測試是否可穩定通過個人帳號驗證。
-  3. 重新整理 GAS 雲端網頁確認已套用 `@10` 版本畫面，並視需要從本機工作站複製最新配對 Token。
+  1. 重新整理 GAS 雲端網頁（確認已載入 `@11` 版本）或本機 `http://127.0.0.1:3456`，測試 Step 1「📂 開啟目前資料夾」、Step 3 完成後「📂 開啟檔案所在位置」與「改用 Windows 原生視窗」。
+  2. 測試上傳大於 25MB 的 MP3（例如現有 86MB / 123MB 檔案）至 Drive「檔案存取區」，確認分塊續傳百分比與完成顯示正常。
+  3. 雙擊 `start-local.bat`（或 `enable-autostart.bat`）確認無黑框背景服務啟動與關閉 (`stop-local.bat`) 體驗符合預期。
 
 ---
 

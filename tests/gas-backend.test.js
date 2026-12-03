@@ -149,6 +149,7 @@ function createGasSandbox(overrides = {}) {
         });
         return {
           getId: () => id,
+          getName: () => '檔案存取區',
           getFilesByName: (name) => {
             const matches = driveFiles.filter((f) => f.parentId === id && f.name === name);
             let idx = 0;
@@ -184,6 +185,7 @@ function createGasSandbox(overrides = {}) {
       }
     },
     MimeType: { CSV: 'text/csv', GOOGLE_SHEETS: 'application/vnd.google-apps.spreadsheet' },
+    ScriptApp: { getOAuthToken: () => 'mock-oauth-token-123' },
     YouTube: overrides.YouTube,
     UrlFetchApp: overrides.UrlFetchApp || {
       fetch: () => ({ getResponseCode: () => 404, getContentText: () => '{}' })
@@ -390,4 +392,34 @@ test('GAS Storage formats timestamps in Asia/Taipei and honors custom categorize
   assert.equal(listParsed.videoId, 'YovF-DzZlw0');
   assert.equal(listParsed.canonicalUrl, 'https://www.youtube.com/watch?v=YovF-DzZlw0');
   assert.equal(listParsed.hadPlaylistParam, true);
+});
+
+test('GAS prepareDriveResumableUpload authorizes large (>25MB) MP3/MP4 uploads into locked folder', () => {
+  const { sandbox } = createGasSandbox();
+  sandbox.initializeSecurityProperties('PassWord999', 'owner@example.com', 'SHEET_OK', 'FOLDER_OK', '');
+  const login = sandbox.verifyCloudPasscode('PassWord999');
+
+  // Rejects unsupported extension or over-limit size
+  assert.throws(() => sandbox.prepareDriveResumableUpload(login.sessionToken, {
+    filename: 'bad.exe',
+    ext: 'exe',
+    fileSizeBytes: 50 * 1024 * 1024
+  }));
+  assert.throws(() => sandbox.prepareDriveResumableUpload(login.sessionToken, {
+    filename: 'huge.mp4',
+    ext: 'mp4',
+    fileSizeBytes: 2 * 1024 * 1024 * 1024
+  }));
+
+  // Allows 95MB MP3 into locked folder and converts/sanitizes filename
+  const ticket = sandbox.prepareDriveResumableUpload(login.sessionToken, {
+    filename: '[国语流行] 十二月新歌?.mp3',
+    ext: 'mp3',
+    fileSizeBytes: 95 * 1024 * 1024
+  });
+  assert.equal(ticket.ok, true);
+  assert.equal(ticket.folderId, 'FOLDER_OK');
+  assert.equal(ticket.fileName, '[國語流行] 十二月新歌_.mp3');
+  assert.equal(ticket.mimeType, 'audio/mpeg');
+  assert.equal(ticket.accessToken, 'mock-oauth-token-123');
 });

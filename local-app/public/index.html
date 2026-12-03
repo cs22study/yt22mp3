@@ -244,6 +244,7 @@
         <div class="row">
           <input id="downloadDirInput" type="text" style="flex:1 1 320px;" placeholder="輸入或瀏覽本機資料夾路徑..." />
           <button id="pickFolderBtn" class="btn-secondary" type="button">📁 瀏覽資料夾...</button>
+          <button id="openDownloadDirBtn" class="btn-secondary" type="button">📂 開啟目前資料夾</button>
           <button id="saveDirBtn" class="btn-step1" type="button">套用並記住</button>
           <button id="resetDirBtn" class="btn-secondary" type="button">重設為預設</button>
         </div>
@@ -932,6 +933,14 @@
 
       document.getElementById('pickFolderBtn').addEventListener('click', function () {
         openFolderBrowser(downloadDirInput.value.trim());
+      });
+      document.getElementById('openDownloadDirBtn').addEventListener('click', async function () {
+        try {
+          var data = await apiFetch('/api/settings/open-folder', { method: 'POST', body: '{}' });
+          showBanner('ok', '已開啟下載資料夾：' + data.dirPath);
+        } catch (err) {
+          showBanner('error', err.message);
+        }
       });
       document.getElementById('closeModalBtn').addEventListener('click', function () {
         folderModal.classList.remove('visible');

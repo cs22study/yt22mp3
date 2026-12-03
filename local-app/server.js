@@ -104,8 +104,9 @@ function applySecurityHeaders(res, originHeader, port) {
 
   if (originHeader && isAllowedOrigin(originHeader, port)) {
     res.setHeader('Access-Control-Allow-Origin', originHeader);
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-YT22-Token');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-YT22-Token, Range');
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Range, Accept-Ranges, Content-Length');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, HEAD, OPTIONS');
     res.setHeader('Access-Control-Allow-Private-Network', 'true');
     res.setHeader('Vary', 'Origin');
   }
@@ -122,6 +123,48 @@ function createApp(options = {}) {
   const sharedDir = path.resolve(__dirname, '..', 'shared');
   const jobs = new Map();
 
+  function runPowerShellSta(psScript, envVars = {}, timeoutMs = 15000) {
+    const encoded = Buffer.from(psScript, 'utf16le').toString('base64');
+    return new Promise((resolve, reject) => {
+      const child = spawn(
+        'powershell.exe',
+        ['-NoProfile', '-NonInteractive', '-Sta', '-EncodedCommand', encoded],
+        {
+          shell: false,
+          windowsHide: true,
+          env: { ...process.env, ...envVars }
+        }
+      );
+      let stdout = '';
+      let stderr = '';
+      let settled = false;
+      const timer = setTimeout(() => {
+        if (!settled) {
+          settled = true;
+          child.kill('SIGTERM');
+          reject(new Error('Windows 視窗操作逾時'));
+        }
+      }, timeoutMs);
+      child.stdout.on('data', (c) => { stdout += c.toString('utf8'); });
+      child.stderr.on('data', (c) => { stderr += c.toString('utf8'); });
+      child.on('error', (err) => {
+        clearTimeout(timer);
+        if (!settled) { settled = true; reject(err); }
+      });
+      child.on('close', (code) => {
+        clearTimeout(timer);
+        if (!settled) {
+          settled = true;
+          if (code !== 0 && stderr.trim()) {
+            reject(new Error(stderr.trim().slice(0, 200)));
+          } else {
+            resolve(stdout.trim());
+          }
+        }
+      });
+    });
+  }
+
   async function defaultPickWindowsFolder(initialDir) {
     if (process.platform !== 'win32') {
       throw new Error('原生資料夾視窗僅支援 Windows 系統，請直接輸入資料夾路徑');
@@ -129,67 +172,74 @@ function createApp(options = {}) {
     const script = [
       '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;',
       'Add-Type -AssemblyName System.Windows.Forms;',
+      '$fgSig = \'[DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int dwProcessId); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);\';',
+      '$fg = Add-Type -MemberDefinition $fgSig -Name Win32PickFg -Namespace YT22 -PassThru;',
+      '$fg::AllowSetForegroundWindow(-1) | Out-Null;',
       '$owner = New-Object System.Windows.Forms.Form;',
       '$owner.TopMost = $true;',
-      '$owner.ShowInTaskbar = $false;',
+      '$owner.ShowInTaskbar = $true;',
       '$owner.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedToolWindow;',
-      '$owner.Opacity = 0;',
-      '$owner.Width = 1; $owner.Height = 1;',
+      '$owner.Opacity = 0.01;',
+      '$owner.Width = 2; $owner.Height = 2;',
       '$owner.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen;',
       '$owner.Show(); $owner.Activate();',
+      '$fg::SetForegroundWindow($owner.Handle) | Out-Null;',
       '$dlg = New-Object System.Windows.Forms.OpenFileDialog;',
       '$dlg.Title = "請進入目標資料夾後按「開啟」確認選擇";',
       '$dlg.ValidateNames = $false;',
       '$dlg.CheckFileExists = $false;',
       '$dlg.CheckPathExists = $true;',
       '$dlg.FileName = "選擇此資料夾";',
-      'if ($env:YT22_INIT_DIR -and (Test-Path $env:YT22_INIT_DIR)) { $dlg.InitialDirectory = $env:YT22_INIT_DIR }',
-      'if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output (Split-Path -Parent $dlg.FileName) }',
+      'if ($env:YT22_INIT_DIR -and (Test-Path -LiteralPath $env:YT22_INIT_DIR)) { $dlg.InitialDirectory = $env:YT22_INIT_DIR }',
+      'if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output ([System.IO.Path]::GetDirectoryName($dlg.FileName)) }',
       '$owner.Close(); $owner.Dispose();'
-    ].join(' ');
-    return new Promise((resolve, reject) => {
-      const child = spawn(
-        'powershell.exe',
-        ['-NoProfile', '-Sta', '-Command', script],
-        {
-          shell: false,
-          windowsHide: false,
-          env: { ...process.env, YT22_INIT_DIR: initialDir || '' }
-        }
-      );
-      let stdout = '';
-      let settled = false;
-      const timer = setTimeout(() => {
-        if (!settled) {
-          settled = true;
-          child.kill('SIGTERM');
-          reject(new Error('資料夾選擇視窗逾時'));
-        }
-      }, 120000);
-      child.stdout.on('data', (c) => { stdout += c.toString('utf8'); });
-      child.on('error', (err) => { clearTimeout(timer); if (!settled) { settled = true; reject(err); } });
-      child.on('close', () => { clearTimeout(timer); if (!settled) { settled = true; resolve(stdout.trim()); } });
-    });
+    ].join('\n');
+    return runPowerShellSta(script, { YT22_INIT_DIR: initialDir || '' }, 120000);
   }
 
   const pickFolderImpl = options.folderPicker || defaultPickWindowsFolder;
-  const openShellImpl = options.shellOpener || ((action, filePath) => {
+  const openShellImpl = options.shellOpener || (async (action, targetPath) => {
     if (process.platform !== 'win32') {
       throw new Error('開啟檔案總管/本機播放器僅支援 Windows 系統');
     }
-    if (typeof filePath !== 'string' || filePath.includes('"')) {
-      throw new Error('檔案路徑包含不安全字元');
+    if (typeof targetPath !== 'string' || !targetPath.trim()) {
+      throw new Error('無效的檔案或資料夾路徑');
     }
-    let arg;
-    if (action === 'reveal') {
-      const hasAstralEmoji = /[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(filePath);
-      arg = hasAstralEmoji ? `"${path.dirname(filePath)}"` : `/select,"${filePath}"`;
-    } else {
-      arg = `"${filePath}"`;
+
+    if (action === 'reveal' || action === 'openDir') {
+      const script = [
+        '$fgSig = \'[DllImport("user32.dll")] public static extern bool AllowSetForegroundWindow(int dwProcessId); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);\';',
+        '$fg = Add-Type -MemberDefinition $fgSig -Name Win32ExpFg -Namespace YT22 -PassThru;',
+        '$fg::AllowSetForegroundWindow(-1) | Out-Null;',
+        '$target = $env:YT22_TARGET_PATH;',
+        '$isDir = ($env:YT22_ACTION -eq "openDir");',
+        '$dir = if ($isDir) { $target } else { [System.IO.Path]::GetDirectoryName($target) };',
+        '$name = if ($isDir) { "" } else { [System.IO.Path]::GetFileName($target) };',
+        '$shell = New-Object -ComObject Shell.Application;',
+        '$shell.Open($dir);',
+        'Start-Sleep -Milliseconds 350;',
+        '$normDir = $dir.TrimEnd("\\");',
+        'foreach ($w in $shell.Windows()) {',
+        '  try {',
+        '    if ($w.Document -and $w.Document.Folder -and $w.Document.Folder.Self.Path.TrimEnd("\\") -ieq $normDir) {',
+        '      if (-not $isDir -and $name) {',
+        '        $item = $w.Document.Folder.ParseName($name);',
+        '        if ($item) { $w.Document.SelectItem($item, 29) }',
+        '      }',
+        '      $hwnd = [IntPtr]$w.HWND;',
+        '      $fg::ShowWindow($hwnd, 9) | Out-Null;',
+        '      $fg::SetForegroundWindow($hwnd) | Out-Null;',
+        '      break;',
+        '    }',
+        '  } catch {}',
+        '}'
+      ].join('\n');
+      await runPowerShellSta(script, { YT22_TARGET_PATH: targetPath, YT22_ACTION: action }, 15000);
+      return;
     }
-    const child = spawn('explorer.exe', [arg], {
+
+    const child = spawn('explorer.exe', [targetPath], {
       shell: false,
-      windowsVerbatimArguments: true,
       detached: true,
       stdio: 'ignore'
     });
@@ -428,6 +478,12 @@ function createApp(options = {}) {
         return;
       }
 
+      if (req.method === 'POST' && pathname === '/api/settings/open-folder') {
+        await openShellImpl('openDir', storage.downloadsDir);
+        sendJson(res, 200, { ok: true, dirPath: storage.downloadsDir });
+        return;
+      }
+
       if (req.method === 'GET' && pathname.startsWith('/api/file/')) {
         const recordId = pathname.slice('/api/file/'.length);
         const record = storage.getRecordById(recordId);
@@ -507,7 +563,7 @@ function createApp(options = {}) {
           sendJson(res, 404, { ok: false, error: '找不到本機檔案' });
           return;
         }
-        openShellImpl('reveal', safePath);
+        await openShellImpl('reveal', safePath);
         sendJson(res, 200, { ok: true, filePath: safePath });
         return;
       }
@@ -520,7 +576,7 @@ function createApp(options = {}) {
           sendJson(res, 404, { ok: false, error: '找不到本機檔案' });
           return;
         }
-        openShellImpl('open', safePath);
+        await openShellImpl('open', safePath);
         sendJson(res, 200, { ok: true, filePath: safePath });
         return;
       }

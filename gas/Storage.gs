@@ -208,11 +208,9 @@ var ALLOWED_UPLOAD_MIME_ = {
   txt: 'text/plain'
 };
 
-/**
- * Upload a device-converted MP4/MP3 (or log file) to the locked Drive folder
- * (檔案存取區: 1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg) via base64 payload (<= 25MB).
- */
-function uploadMediaToDriveFolder(sessionToken, payload) {
+var MAX_RESUMABLE_UPLOAD_BYTES_ = 1024 * 1024 * 1024; // 1 GB safety limit
+
+function validateDriveUploadMetadata_(sessionToken, payload) {
   var userEmail = assertAuthorizedSession_(sessionToken);
   if (!payload || typeof payload !== 'object') {
     throw new Error('無效的上傳資料');
@@ -224,18 +222,33 @@ function uploadMediaToDriveFolder(sessionToken, payload) {
     throw new Error('僅允許上傳 mp4, mp3, csv 或 txt 檔案');
   }
 
-  var base64Data = String(payload.base64Data || '');
-  if (!base64Data || base64Data.length > 35 * 1024 * 1024) {
-    throw new Error('檔案超過 Google Apps Script 單次上傳限制 (約 25MB)');
-  }
-
   var rawName = String(payload.filename || 'yt22mp3_upload').replace(/\.[^.]+$/, '');
   var safeName = sanitizeFilename_(rawName, payload.videoId || '') + '.' + ext;
+  var folderId = assertWhitelistedResourceId_('ALLOWED_DRIVE_FOLDER_ID', '', 'Google Drive 檔案存取區');
+
+  return {
+    userEmail: userEmail,
+    ext: ext,
+    mimeType: mimeType,
+    safeName: safeName,
+    folderId: folderId
+  };
+}
+
+/**
+ * Upload a small MP4/MP3/log file (<= 25MB) to the locked Drive folder via base64 payload.
+ */
+function uploadMediaToDriveFolder(sessionToken, payload) {
+  var meta = validateDriveUploadMetadata_(sessionToken, payload);
+
+  var base64Data = String(payload.base64Data || '');
+  if (!base64Data || base64Data.length > 35 * 1024 * 1024) {
+    throw new Error('檔案超過 Base64 單次上傳限制，請改用分塊續傳上傳');
+  }
 
   var bytes = Utilities.base64Decode(base64Data);
-  var blob = Utilities.newBlob(bytes, mimeType, safeName);
-  var folderId = assertWhitelistedResourceId_('ALLOWED_DRIVE_FOLDER_ID', '', 'Google Drive 檔案存取區');
-  var folder = DriveApp.getFolderById(folderId);
+  var blob = Utilities.newBlob(bytes, meta.mimeType, meta.safeName);
+  var folder = DriveApp.getFolderById(meta.folderId);
   var file = folder.createFile(blob);
 
   return {
@@ -244,7 +257,31 @@ function uploadMediaToDriveFolder(sessionToken, payload) {
     fileName: file.getName(),
     url: file.getUrl(),
     sizeBytes: bytes.length,
-    uploadedBy: userEmail
+    uploadedBy: meta.userEmail
+  };
+}
+
+/**
+ * Authorize a large-file (> 15MB, up to 1GB) Google Drive v3 resumable upload into the locked folder.
+ */
+function prepareDriveResumableUpload(sessionToken, payload) {
+  var meta = validateDriveUploadMetadata_(sessionToken, payload);
+  var sizeBytes = Number(payload.fileSizeBytes || 0);
+  if (!isFinite(sizeBytes) || sizeBytes <= 0 || sizeBytes > MAX_RESUMABLE_UPLOAD_BYTES_) {
+    throw new Error('檔案大小須介於 1 byte 與 1 GB 之間');
+  }
+
+  // Ensure Drive folder is accessible under authorized OAuth scope before minting upload ticket
+  DriveApp.getFolderById(meta.folderId).getName();
+
+  return {
+    ok: true,
+    accessToken: ScriptApp.getOAuthToken(),
+    folderId: meta.folderId,
+    fileName: meta.safeName,
+    mimeType: meta.mimeType,
+    fileSizeBytes: Math.floor(sizeBytes),
+    uploadedBy: meta.userEmail
   };
 }
 

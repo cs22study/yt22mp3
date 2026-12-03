@@ -1,23 +1,30 @@
 @echo off
 chcp 65001 >nul
-title yt22mp3 轉檔APP - 本機 Spoke 工作站
+title yt22mp3 轉檔APP - 本機背景服務啟動
 cd /d "%~dp0"
 
-for /f "delims=" %%P in ('powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')"') do set "PATH=%%P;%PATH%"
-
-powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort 3456 -State Listen -ErrorAction SilentlyContinue) { exit 1 } else { exit 0 }"
-if errorlevel 1 (
-  echo 偵測到本機工作站已在執行中 (http://127.0.0.1:3456^)。
-  echo 若需重新載入設定或剛安裝完工具，請改用 restart-local.bat。
+if /i "%~1"=="--console" (
+  for /f "delims=" %%P in ('powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')"') do set "PATH=%%P;%PATH%"
+  echo [除錯前景模式] 正在啟動 http://127.0.0.1:3456 ...
   start "" "http://127.0.0.1:3456"
+  node local-app\server.js
   pause
   goto :eof
 )
 
-echo 正在啟動 yt22mp3 本機轉檔工作站 (http://127.0.0.1:3456)...
-echo 若瀏覽器未自動開啟，請手動前往 http://127.0.0.1:3456
-echo 請勿關閉此視窗，關閉視窗將停止本機轉檔服務（或可雙擊 stop-local.bat 關閉）。
+wscript.exe //nologo "%~dp0start-local-silent.vbs" %1
+
 echo.
-start "" "http://127.0.0.1:3456"
-node local-app\server.js
-pause
+echo ============================================================
+echo  yt22mp3 本機轉檔引擎已在「無黑框背景模式」啟動！
+echo  本機網址 : http://127.0.0.1:3456
+if exist "%~dp0local-app\.local-token" (
+  for /f "usebackq delims=" %%T in ("%~dp0local-app\.local-token") do echo  配對Token: %%T
+)
+echo  紀錄檔   : local-app\logs\server-stdout.log
+echo  關閉服務 : 雙擊 stop-local.bat
+echo ============================================================
+echo.
+if /i "%~1"=="--nopause" goto :eof
+echo 此視窗可安心關閉，背景服務會持續在背景運作（按任意鍵關閉此提示窗）。
+pause >nul

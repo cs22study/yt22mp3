@@ -344,15 +344,18 @@ test('Custom download folder, category prefixing, custom filename, Range playbac
     assert.equal(path.dirname(dlRes.json.record.filePath), customDir);
     const recId = dlRes.json.record.recordId;
 
-    // Range streaming check (206 Partial Content)
+    // Range streaming check (206 Partial Content) + CORS Range header exposure for GAS large upload
     const rangeRes = await httpRequest(info.port, 'GET', `/api/file/${recId}?inline=1`, {
       'X-YT22-Token': info.token,
+      Origin: 'https://script.google.com',
       Range: 'bytes=0-3'
     });
     assert.equal(rangeRes.status, 206);
     assert.equal(rangeRes.raw, '0123');
+    assert.match(rangeRes.headers['access-control-allow-headers'] || '', /Range/);
+    assert.match(rangeRes.headers['access-control-expose-headers'] || '', /Content-Range/);
 
-    // Reveal & open actions
+    // Reveal, open, & open-folder actions
     const revRes = await httpRequest(info.port, 'POST', `/api/files/${recId}/reveal`, {
       'X-YT22-Token': info.token
     }, {});
@@ -361,9 +364,15 @@ test('Custom download folder, category prefixing, custom filename, Range playbac
       'X-YT22-Token': info.token
     }, {});
     assert.equal(openRes.status, 200);
-    assert.equal(shellCalls.length, 2);
+    const openDirRes = await httpRequest(info.port, 'POST', '/api/settings/open-folder', {
+      'X-YT22-Token': info.token
+    }, {});
+    assert.equal(openDirRes.status, 200);
+    assert.equal(shellCalls.length, 3);
     assert.equal(shellCalls[0].action, 'reveal');
     assert.equal(shellCalls[1].action, 'open');
+    assert.equal(shellCalls[2].action, 'openDir');
+    assert.equal(shellCalls[2].filePath, customDir);
 
     // Browse folders API lists subdirectories safely
     const browseRes = await httpRequest(info.port, 'GET', `/api/fs/browse?dir=${encodeURIComponent(tmpDir)}`, {
