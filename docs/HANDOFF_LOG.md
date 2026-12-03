@@ -14,7 +14,7 @@
 - **GitHub Repository**：`https://github.com/cs22study/yt22mp3`（已合併 `LICENSE` 並推送 `main`）
 - **Cloud Hub 資料夾 (GAS 與資料庫試算表)**：`1tDRFvA7Jwwu14PE7HMet_BFWKQdQHmWD`
 - **Apps Script 專案 ID (clasp 已綁定並推送 5 檔)**：`1UwAYQYYIILX7jwrSS_Pg8wiB2U0XuKuL4DVVMYKNeKuVF8mcGg-0KA3I`
-- **已部署 Web App ID (@3)**：`AKfycbweQBnnjppvetqE5ixZCtuhjFRvkr86ot9vEOkFuAc2d0SR9fyIcIF9ySE33e-6Sxby`
+- **已部署 Web App ID (@4)**：`AKfycbweQBnnjppvetqE5ixZCtuhjFRvkr86ot9vEOkFuAc2d0SR9fyIcIF9ySE33e-6Sxby`
 - **設備端上傳檔案存取區資料夾**：`1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg`
 
 ## 3. 實際測試執行結果

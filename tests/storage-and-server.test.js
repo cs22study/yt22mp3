@@ -165,7 +165,7 @@ test('Local HTTP Server enforces CSRF/Origin/Token security and full CC download
     assert.equal(localBoot.status, 200);
     assert.equal(localBoot.json.localToken, info.token);
 
-    // 5. Standard license blocked in strictCcOnly mode
+    // 5. Standard license blocked when strictCcOnly is explicitly true, allowed in default personal mode
     const blockedRes = await httpRequest(info.port, 'POST', '/api/download', {
       'X-YT22-Token': info.token
     }, {
@@ -175,6 +175,16 @@ test('Local HTTP Server enforces CSRF/Origin/Token security and full CC download
       strictCcOnly: true
     });
     assert.equal(blockedRes.status, 403);
+
+    const relaxedRes = await httpRequest(info.port, 'POST', '/api/download', {
+      'X-YT22-Token': info.token
+    }, {
+      url: 'https://www.youtube.com/watch?v=STD12345678',
+      format: 'mp3',
+      quality: '192'
+    });
+    assert.equal(relaxedRes.status, 200);
+    assert.equal(relaxedRes.json.record.sanitizedFilename, 'Standard Video.mp3');
 
     // 6. CC video download succeeds & preserves sanitized original title
     const okRes = await httpRequest(info.port, 'POST', '/api/download', {

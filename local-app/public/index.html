@@ -269,8 +269,8 @@
       </div>
 
       <label class="toggle-row">
-        <input id="strictCcCheckbox" type="checkbox" checked />
-        <span><strong>嚴格無限制版權模式</strong>：僅允許下載明確標示為 Creative Commons (CC BY) 之影片</span>
+        <input id="strictCcCheckbox" type="checkbox" />
+        <span><strong>嚴格無限制版權模式</strong>：勾選後僅允許下載明確標示 Creative Commons (CC BY) 之影片（預設為個人設備離線自用模式）</span>
       </label>
 
       <div id="statusBanner" class="banner"></div>
@@ -552,9 +552,9 @@
           });
           renderVideoPreview(data.video);
           if (data.video.isCreativeCommons) {
-            showBanner('ok', '已確認為 Creative Commons 無限制授權影片，可安全下載。');
+            showBanner('ok', '已確認為 Creative Commons 無限制授權影片，可開始下載。');
           } else {
-            showBanner('warn' === 'warn' ? 'info' : 'info', '提醒：此影片未標示為 Creative Commons。若嚴格模式開啟將阻擋下載。');
+            showBanner('info', '已解析影片資訊（僅供個人設備離線自用，請勿散布外流）。');
           }
         } catch (err) {
           showBanner('error', err.message);

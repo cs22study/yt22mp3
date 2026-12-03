@@ -272,7 +272,7 @@ function createApp(options = {}) {
         }
 
         const video = await mediaEngine.inspectVideo(parsed.canonicalUrl, parsed.videoId);
-        const strictCcOnly = body.strictCcOnly !== false;
+        const strictCcOnly = body.strictCcOnly === true;
         if (strictCcOnly && !video.isCreativeCommons) {
           sendJson(res, 403, {
             ok: false,
