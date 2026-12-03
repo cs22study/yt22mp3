@@ -17,6 +17,7 @@
       --ok: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
+      --purple: #818cf8;
       --radius: 14px;
     }
     * { box-sizing: border-box; }
@@ -28,24 +29,100 @@
       min-height: 100vh;
       line-height: 1.5;
     }
-    .container { max-width: 1040px; margin: 0 auto; padding: 24px 18px 48px; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+    .container { max-width: 1060px; margin: 0 auto; padding: 22px 18px 48px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
     .brand h1 { margin: 0; font-size: 1.45rem; }
     .brand p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
-    .pill { display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; border: 1px solid var(--border); background: var(--panel); }
-    .pill.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
-    .pill.warn { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
-    .pill.danger { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
-    .card { background: rgba(19, 26, 46, 0.92); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 18px; }
-    .card-title { margin: 0 0 12px; font-size: 1.05rem; font-weight: 700; }
+    .pill {
+      display: inline-flex; align-items: center; padding: 6px 12px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 700; border: 1px solid var(--border); background: var(--panel);
+    }
+    .pill.ok { border-color: rgba(34, 197, 94, 0.55); color: #86efac; background: rgba(22, 163, 74, 0.14); }
+    .pill.warn { border-color: rgba(245, 158, 11, 0.55); color: #fcd34d; background: rgba(245, 158, 11, 0.12); }
+    .pill.danger { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; background: rgba(239, 68, 68, 0.12); }
+
+    /* Stepper Bar */
+    .stepper {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 10px; margin-bottom: 18px;
+    }
+    .step-chip {
+      display: flex; align-items: center; gap: 8px; padding: 10px 12px;
+      border-radius: 12px; background: var(--panel); border: 1px solid var(--border);
+      font-size: 0.84rem; color: var(--muted); transition: all 0.2s ease;
+    }
+    .step-chip.active { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
+    .step-chip.done { border-color: rgba(34, 197, 94, 0.6); color: #bbf7d0; }
+    .step-num { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 800; background: var(--panel-alt); color: var(--text); }
+    .step-chip.active .step-num { background: var(--accent-strong); color: #fff; }
+    .step-chip.done .step-num { background: #16a34a; color: #fff; }
+
+    /* Step Cards */
+    .card {
+      background: rgba(19, 26, 46, 0.94); border: 2px solid var(--border);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+    }
+    .card-step-1 { border-color: rgba(245, 158, 11, 0.65); }
+    .card-step-1.ready { border-color: rgba(34, 197, 94, 0.55); }
+    .card-step-2 { border-color: rgba(14, 165, 233, 0.65); }
+    .card-step-3 { border-color: rgba(34, 197, 94, 0.65); }
+    .card-step-4 { border-color: rgba(129, 140, 248, 0.55); }
+
+    .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .card-title { margin: 0; font-size: 1.06rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .step-badge {
+      display: inline-block; padding: 3px 10px; border-radius: 8px;
+      font-size: 0.76rem; font-weight: 800; letter-spacing: 0.5px; color: #fff;
+    }
+    .badge-amber { background: linear-gradient(135deg, #d97706, #f59e0b); color: #0b1020; }
+    .badge-blue { background: linear-gradient(135deg, #0284c7, #38bdf8); }
+    .badge-green { background: linear-gradient(135deg, #15803d, #22c55e); }
+    .badge-purple { background: linear-gradient(135deg, #4f46e5, #818cf8); }
+
     .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    input, select { background: #0d1324; color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 0.95rem; }
-    button { border: none; border-radius: 10px; padding: 10px 16px; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--accent-strong); color: #fff; }
-    .btn-success { background: #16a34a; color: #fff; }
+    input, select {
+      background: #0d1324; color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px; font-size: 0.95rem;
+    }
+    button, a.btn-link {
+      border: none; border-radius: 10px; padding: 10px 16px; font-size: 0.92rem;
+      font-weight: 700; cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-amber { background: linear-gradient(135deg, #d97706, #f59e0b); color: #0b1020; box-shadow: 0 4px 14px rgba(245, 158, 11, 0.28); }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3); }
+    .btn-success { background: linear-gradient(135deg, #15803d, #22c55e); color: #fff; box-shadow: 0 4px 14px rgba(34, 197, 94, 0.32); }
     .btn-secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
-    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+
+    .guide-box {
+      padding: 12px 14px; border-radius: 10px; background: #0d1324; border: 1px solid var(--border);
+      font-size: 0.86rem; color: var(--muted); margin-bottom: 12px;
+    }
+    .guide-box ol { margin: 4px 0 0; padding-left: 18px; }
+    .guide-box li { margin: 3px 0; }
+
+    .progress-box {
+      display: none; margin-top: 14px; padding: 14px 16px; border-radius: 12px;
+      background: #0d1324; border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .progress-box.visible { display: block; }
+    .progress-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.9rem; margin-bottom: 8px; flex-wrap: wrap; }
+    .progress-track { width: 100%; height: 14px; border-radius: 999px; background: #1e293b; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #0ea5e9, #22c55e, #38bdf8);
+      background-size: 200% 100%;
+      animation: moveStripe 1.6s linear infinite;
+      transition: width 0.3s ease;
+    }
+    @keyframes moveStripe {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .progress-sub { margin-top: 7px; font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
     .banner { margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-size: 0.9rem; display: none; }
     .banner.visible { display: block; }
     .banner.info { background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: #bae6fd; }
@@ -55,7 +132,7 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
     th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
     th { color: var(--muted); }
-    .filename-chip { display: inline-block; margin-top: 6px; padding: 6px 10px; border-radius: 8px; background: #0d1324; border: 1px dashed var(--accent); color: #bae6fd; font-family: Consolas, monospace; font-size: 0.85rem; }
+    .filename-chip { display: inline-block; margin-top: 6px; padding: 7px 11px; border-radius: 8px; background: #0d1324; border: 1px dashed var(--accent); color: #bae6fd; font-family: Consolas, monospace; font-size: 0.85rem; word-break: break-all; }
   </style>
 </head>
 <body>
@@ -63,7 +140,7 @@
     <header>
       <div class="brand">
         <h1>yt22mp3 轉檔APP — GAS Cloud Hub</h1>
-        <p>Google 白名單鎖定・雲端密碼雜湊比對・Google Sheets 軟刪除・Drive 備份</p>
+        <p>引導式 4 步驟操作・即時轉檔進度條・Google 白名單與雲端密碼保護</p>
       </div>
       <div class="row">
         <span id="userBadge" class="pill warn">驗證帳號中...</span>
@@ -71,9 +148,9 @@
       </div>
     </header>
 
-    <section id="loginCard" class="card">
-      <h2 class="card-title">雲端安全登入 (白名單 + 密碼驗證)</h2>
-      <p style="color:var(--muted); font-size:0.9rem; margin-top:0;">
+    <section id="loginCard" class="card card-step-2">
+      <h2 class="card-title"><span class="step-badge badge-blue">登入</span> 雲端安全登入 (白名單 + 密碼驗證)</h2>
+      <p style="color:var(--muted); font-size:0.9rem; margin:8px 0 12px;">
         本頁面採用 Google 帳號白名單鎖定與伺服端加鹽 SHA-256 密碼比對，密碼絕不出現在前端程式碼。
       </p>
       <div class="row">
@@ -84,16 +161,49 @@
     </section>
 
     <main id="appMain" class="hidden">
-      <section class="card">
-        <h2 class="card-title">1. 影片授權檢查 &amp; 雲端任務登記</h2>
+      <div class="stepper">
+        <div id="navStep1" class="step-chip active"><span class="step-num">STEP 1</span><span>啟用與連線本機引擎</span></div>
+        <div id="navStep2" class="step-chip"><span class="step-num">STEP 2</span><span>貼網址並解析檔名</span></div>
+        <div id="navStep3" class="step-chip"><span class="step-num">STEP 3</span><span>下載轉檔 (含進度條)</span></div>
+        <div id="navStep4" class="step-chip"><span class="step-num">STEP 4</span><span>雲端紀錄與 Drive</span></div>
+      </div>
+
+      <!-- STEP 1 -->
+      <section id="step1Card" class="card card-step-1">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge badge-amber">STEP 1</span> 啟用並配對本機轉檔引擎 (必做)</h2>
+          <span id="localConnBadge" class="pill warn">尚未連線本機</span>
+        </div>
+        <div class="guide-box">
+          <strong>快速啟動 3 小步：</strong>
+          <ol>
+            <li>確認電腦已雙擊專案資料夾內的 <code>start-local.bat</code>（啟動後視窗保持開啟）。</li>
+            <li>點擊右側「<strong>開啟本機工作站</strong>」分頁，按右上角黃色「<strong>複製 GAS 配對 Token</strong>」。</li>
+            <li>回到這裡貼上 Token，點擊橘色「<strong>Step 1：連線並檢查本機服務</strong>」。</li>
+          </ol>
+        </div>
         <div class="row">
-          <input id="urlInput" type="url" placeholder="貼上 YouTube 網址..." style="flex:1 1 320px;" />
+          <input id="localUrlInput" type="text" value="http://127.0.0.1:3456" style="flex:1 1 180px;" />
+          <input id="localTokenInput" type="password" placeholder="貼上本機 X-YT22-Token" style="flex:1 1 230px;" />
+          <button id="testLocalBtn" class="btn-amber" type="button">Step 1：連線並檢查本機服務</button>
+          <a class="btn-link btn-secondary" href="http://127.0.0.1:3456" target="_blank" rel="noopener noreferrer">開啟本機工作站 ↗</a>
+          <button id="clearTokenBtn" class="btn-secondary" type="button">清除</button>
+        </div>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="card card-step-2">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge badge-blue">STEP 2</span> 輸入 YouTube 網址 &amp; 選擇輸出格式</h2>
+        </div>
+        <div class="row">
+          <input id="urlInput" type="url" placeholder="貼上 YouTube 網址 (https://www.youtube.com/watch?v=...)..." style="flex:1 1 320px;" />
           <select id="formatSelect">
             <option value="mp4">MP4 影片</option>
             <option value="mp3">MP3 音樂</option>
           </select>
           <select id="qualitySelect"></select>
-          <button id="inspectBtn" class="btn-primary" type="button">雲端解析授權</button>
+          <button id="inspectBtn" class="btn-primary" type="button">Step 2：解析影片與檔名</button>
         </div>
 
         <label style="display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:0.86rem;">
@@ -102,40 +212,80 @@
         </label>
 
         <div id="mainBanner" class="banner"></div>
+      </section>
 
-        <div id="previewArea" class="hidden" style="margin-top:16px; padding:14px; background:var(--panel-alt); border-radius:12px;">
+      <!-- STEP 3 -->
+      <section class="card card-step-3">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge badge-green">STEP 3</span> 確認原片名並執行轉檔 (即時進度)</h2>
+        </div>
+        <p id="step3EmptyHint" style="color:var(--muted); font-size:0.88rem; margin:0;">
+          完成 <strong>Step 2</strong> 解析網址後，這裡會出現保留原片名預覽與綠色執行按鈕。
+        </p>
+
+        <div id="previewArea" class="hidden" style="padding:14px; background:var(--panel-alt); border-radius:12px; border:1px solid var(--border);">
           <h3 id="pvTitle" style="margin:0 0 6px;"></h3>
           <div style="color:var(--muted); font-size:0.88rem;">頻道：<span id="pvChannel"></span> ｜ 授權：<span id="pvLicense"></span></div>
           <div id="pvFilename" class="filename-chip"></div>
+          <label style="display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:0.86rem;">
+            <input id="autoUploadDriveCheck" type="checkbox" checked />
+            <span>轉檔完成後若檔案小於 25MB，自動同步上傳至 Drive「檔案存取區」</span>
+          </label>
           <div class="row" style="margin-top:12px;">
-            <button id="saveSheetBtn" class="btn-secondary" type="button">記錄任務至 Google Sheets</button>
-            <button id="localBridgeBtn" class="btn-success" type="button">透過本機 Spoke 執行實際下載/轉檔</button>
+            <button id="localBridgeBtn" class="btn-success" type="button">Step 3：開始下載 / 轉檔並同步雲端</button>
+            <button id="saveSheetBtn" class="btn-secondary" type="button">僅登記任務至 Google Sheets</button>
+          </div>
+        </div>
+
+        <div id="progressBox" class="progress-box">
+          <div class="progress-top">
+            <strong id="progressPhase">準備中...</strong>
+            <div class="row">
+              <span id="progressPercent" style="font-weight:800; color:#7dd3fc;">0%</span>
+              <button id="cancelJobBtn" class="btn-danger" type="button" style="padding:5px 12px; font-size:0.8rem;">取消任務</button>
+            </div>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+          <div class="progress-sub">
+            <span id="progressFileHint"></span>
+            <span id="progressStats"></span>
           </div>
         </div>
       </section>
 
-      <section class="card">
-        <div class="row" style="justify-content:space-between; margin-bottom:8px;">
-          <h2 class="card-title" style="margin:0;">2. 本機 Spoke 連線設定 (選用)</h2>
-          <span id="localConnBadge" class="pill warn">尚未配對本機</span>
+      <!-- STEP 4 -->
+      <section class="card card-step-4">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge badge-purple">STEP 4</span> 雲端任務紀錄 (Google Sheets)</h2>
+          <div class="row">
+            <button id="tabActiveBtn" class="btn-primary" type="button">雲端紀錄</button>
+            <button id="tabTrashBtn" class="btn-secondary" type="button">資源回收桶</button>
+            <button id="backupDriveBtn" class="btn-secondary" type="button">備份 CSV 至 Drive</button>
+            <button id="refreshBtn" class="btn-secondary" type="button">重新整理</button>
+          </div>
         </div>
-        <p style="color:var(--muted); font-size:0.86rem; margin-top:0;">
-          Google Apps Script 雲端沙盒無法直接執行 FFmpeg 與突破 50MB 串流限制；請先啟動本機 <code>start-local.bat</code>，於本機網頁 <code>http://127.0.0.1:3456</code> 點擊右上角「複製 GAS 配對 Token」貼到下方欄位並測試連線。
-        </p>
-        <div class="row">
-          <input id="localUrlInput" type="text" value="http://127.0.0.1:3456" style="flex:1 1 200px;" />
-          <input id="localTokenInput" type="password" placeholder="貼上本機 X-YT22-Token" style="flex:1 1 240px;" />
-          <button id="testLocalBtn" class="btn-primary" type="button">測試本機連線</button>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>時間</th>
+                <th>保留檔名</th>
+                <th>格式</th>
+                <th>授權</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="sheetBody"></tbody>
+          </table>
         </div>
-        <label style="display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:0.86rem;">
-          <input id="autoUploadDriveCheck" type="checkbox" checked />
-          <span>轉檔完成後若檔案小於 25MB，自動同步上傳至 Drive「檔案存取區」</span>
-        </label>
       </section>
 
-      <section class="card">
-        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
-          <h2 class="card-title" style="margin:0;">3. 設備端檔案上傳 &amp; Drive「檔案存取區」</h2>
+      <section class="card card-step-4">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge badge-purple">STEP 4B</span> 設備端檔案上傳 &amp; Drive「檔案存取區」</h2>
           <div class="row">
             <button id="driveActiveBtn" class="btn-primary" type="button">存取區檔案</button>
             <button id="driveTrashBtn" class="btn-secondary" type="button">Drive 資源回收桶</button>
@@ -161,34 +311,6 @@
           </table>
         </div>
       </section>
-
-      <section class="card">
-        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
-          <div class="row">
-            <button id="tabActiveBtn" class="btn-primary" type="button">雲端紀錄</button>
-            <button id="tabTrashBtn" class="btn-secondary" type="button">資源回收桶</button>
-          </div>
-          <div class="row">
-            <button id="backupDriveBtn" class="btn-secondary" type="button">備份 CSV 至 Google Drive</button>
-            <button id="refreshBtn" class="btn-secondary" type="button">重新整理</button>
-          </div>
-        </div>
-        <div style="overflow-x:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>時間</th>
-                <th>保留檔名</th>
-                <th>格式</th>
-                <th>授權</th>
-                <th>狀態</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody id="sheetBody"></tbody>
-          </table>
-        </div>
-      </section>
     </main>
   </div>
 
@@ -199,7 +321,10 @@
         sessionToken: '',
         inspected: null,
         showTrash: false,
-        showDriveTrash: false
+        showDriveTrash: false,
+        localConnected: false,
+        activeJobId: '',
+        pollTimer: null
       };
 
       var loginCard = document.getElementById('loginCard');
@@ -209,8 +334,27 @@
       var loginBanner = document.getElementById('loginBanner');
       var mainBanner = document.getElementById('mainBanner');
       var previewArea = document.getElementById('previewArea');
+      var step3EmptyHint = document.getElementById('step3EmptyHint');
       var sheetBody = document.getElementById('sheetBody');
       var driveFilesBody = document.getElementById('driveFilesBody');
+      var progressBox = document.getElementById('progressBox');
+      var progressPhase = document.getElementById('progressPhase');
+      var progressPercent = document.getElementById('progressPercent');
+      var progressFill = document.getElementById('progressFill');
+      var progressFileHint = document.getElementById('progressFileHint');
+      var progressStats = document.getElementById('progressStats');
+      var cancelJobBtn = document.getElementById('cancelJobBtn');
+
+      function setStepper(stepNum) {
+        var s1 = document.getElementById('navStep1');
+        var s2 = document.getElementById('navStep2');
+        var s3 = document.getElementById('navStep3');
+        var s4 = document.getElementById('navStep4');
+        s1.className = 'step-chip ' + (state.localConnected ? 'done' : (stepNum === 1 ? 'active' : ''));
+        s2.className = 'step-chip ' + (stepNum > 2 ? 'done' : (stepNum === 2 ? 'active' : ''));
+        s3.className = 'step-chip ' + (stepNum > 3 ? 'done' : (stepNum === 3 ? 'active' : ''));
+        s4.className = 'step-chip ' + (stepNum === 4 ? 'active' : '');
+      }
 
       function showMsg(el, type, msg) {
         el.className = 'banner visible ' + type;
@@ -229,6 +373,20 @@
         });
       }
 
+      function renderProgress(job) {
+        progressBox.classList.add('visible');
+        var pct = Number(job.percent || 0);
+        progressFill.style.width = pct + '%';
+        progressPercent.textContent = pct.toFixed(1).replace(/\.0$/, '') + '%';
+        progressPhase.textContent = job.message || '處理中...';
+        progressFileHint.textContent = '目標檔名：' + (job.filename || '');
+        var statsParts = [];
+        if (job.speed) statsParts.push('速度 ' + job.speed);
+        if (job.eta) statsParts.push('剩餘 ' + job.eta);
+        progressStats.textContent = statsParts.join(' ｜ ');
+        cancelJobBtn.style.display = (job.status === 'running') ? 'inline-block' : 'none';
+      }
+
       function renderRows(items) {
         sheetBody.textContent = '';
         var filtered = (items || []).filter(function (x) {
@@ -245,14 +403,13 @@
         }
         filtered.forEach(function (item) {
           var tr = document.createElement('tr');
-          var cols = [
+          [
             (item.createdAt || '').slice(0, 19).replace('T', ' '),
             item.sanitizedFilename || item.originalTitle,
             String(item.format || '').toUpperCase(),
             item.licenseCode,
             item.isDeleted ? '已軟刪除' : item.status
-          ];
-          cols.forEach(function (text) {
+          ].forEach(function (text) {
             var td = document.createElement('td');
             td.textContent = text;
             tr.appendChild(td);
@@ -345,6 +502,45 @@
         renderDriveFiles(res.items);
       }
 
+      async function testLocalConnection(silent) {
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        var badge = document.getElementById('localConnBadge');
+        var step1Card = document.getElementById('step1Card');
+        if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(baseUrl) || !token) {
+          state.localConnected = false;
+          step1Card.classList.remove('ready');
+          badge.className = 'pill warn';
+          badge.textContent = '尚未配對本機';
+          if (!silent) showMsg(mainBanner, 'error', '請填寫正確本機網址與配對 Token');
+          setStepper(1);
+          return false;
+        }
+        try {
+          var resp = await fetch(baseUrl + '/api/diagnostics', {
+            headers: { 'X-YT22-Token': token }
+          });
+          var data = await resp.json();
+          if (!resp.ok || !data.ok) throw new Error(data.error || '驗證失敗');
+          sessionStorage.setItem('yt22_local_token', token);
+          state.localConnected = true;
+          step1Card.classList.add('ready');
+          badge.className = 'pill ok';
+          badge.textContent = '✓ Step 1 已就緒 (' + (data.diagnostics.readyForMp3 ? 'MP4/MP3 就緒' : '僅檢視') + ')';
+          setStepper(state.inspected ? 3 : 2);
+          if (!silent) showMsg(mainBanner, 'ok', 'Step 1 完成！已成功連線本機工作站，請繼續 Step 2 貼上 YouTube 網址。');
+          return true;
+        } catch (err) {
+          state.localConnected = false;
+          step1Card.classList.remove('ready');
+          badge.className = 'pill danger';
+          badge.textContent = '連線失敗 (請確認已啟動 start-local.bat)';
+          if (!silent) showMsg(mainBanner, 'error', '無法連線本機 Spoke：' + err.message);
+          setStepper(1);
+          return false;
+        }
+      }
+
       document.getElementById('loginBtn').addEventListener('click', async function () {
         var pass = document.getElementById('passcodeInput').value;
         try {
@@ -358,8 +554,10 @@
           appMain.classList.remove('hidden');
           logoutBtn.classList.remove('hidden');
           document.getElementById('passcodeInput').value = '';
-          await refreshLogs();
-          await refreshDriveFiles();
+          await Promise.all([refreshLogs(), refreshDriveFiles()]);
+          if (document.getElementById('localTokenInput').value.trim()) {
+            await testLocalConnection(true);
+          }
         } catch (err) {
           showMsg(loginBanner, 'error', err.message);
         }
@@ -373,22 +571,32 @@
         loginCard.classList.remove('hidden');
       });
 
+      document.getElementById('testLocalBtn').addEventListener('click', function () { testLocalConnection(false); });
+      document.getElementById('clearTokenBtn').addEventListener('click', function () {
+        sessionStorage.removeItem('yt22_local_token');
+        document.getElementById('localTokenInput').value = '';
+        testLocalConnection(true);
+      });
+
       document.getElementById('inspectBtn').addEventListener('click', async function () {
         var url = document.getElementById('urlInput').value;
         try {
+          showMsg(mainBanner, 'info', '正在解析影片資訊與保留檔名...');
           var res = await gasCall('inspectYouTubeVideo', state.sessionToken, url);
           if (!res.ok) {
             showMsg(mainBanner, 'error', res.error);
             return;
           }
           state.inspected = res.video;
+          step3EmptyHint.classList.add('hidden');
           document.getElementById('pvTitle').textContent = res.video.title;
           document.getElementById('pvChannel').textContent = res.video.channelTitle;
           document.getElementById('pvLicense').textContent = res.video.licenseLabel;
           document.getElementById('pvFilename').textContent =
             res.video.sanitizedTitle + '.' + document.getElementById('formatSelect').value;
           previewArea.classList.remove('hidden');
-          showMsg(mainBanner, res.video.isCreativeCommons ? 'ok' : 'info', res.video.licenseLabel);
+          setStepper(3);
+          showMsg(mainBanner, 'ok', 'Step 2 完成！請點擊下方綠色「Step 3：開始下載 / 轉檔」按鈕。');
         } catch (err) {
           showMsg(mainBanner, 'error', err.message);
         }
@@ -413,27 +621,31 @@
         }
       });
 
+      function stopPolling() {
+        if (state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+        }
+      }
+
       document.getElementById('localBridgeBtn').addEventListener('click', async function () {
         if (!state.inspected) return;
         var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
         var token = document.getElementById('localTokenInput').value.trim();
-        if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(baseUrl)) {
-          showMsg(mainBanner, 'error', '本機 Spoke 網址僅允許 http://127.0.0.1:PORT 或 http://localhost:PORT');
+        if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(baseUrl) || !token) {
+          showMsg(mainBanner, 'error', '請先完成上方「Step 1」本機配對連線！');
           return;
         }
-        if (!token) {
-          showMsg(mainBanner, 'error', '請先於下方「2. 本機 Spoke 連線設定」貼上本機配對 Token（可於 http://127.0.0.1:3456 右上角一鍵複製）');
-          return;
-        }
+
+        stopPolling();
+        var btn = document.getElementById('localBridgeBtn');
+        btn.disabled = true;
+
         try {
           sessionStorage.setItem('yt22_local_token', token);
-          showMsg(mainBanner, 'info', '正在呼叫本機 Spoke 下載與轉檔...');
-          var resp = await fetch(baseUrl + '/api/download', {
+          var startResp = await fetch(baseUrl + '/api/jobs', {
             method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-YT22-Token': token
-            },
+            headers: { 'Content-Type': 'application/json', 'X-YT22-Token': token },
             body: JSON.stringify({
               url: state.inspected.canonicalUrl,
               format: document.getElementById('formatSelect').value,
@@ -441,41 +653,93 @@
               strictCcOnly: document.getElementById('strictCcCheck').checked
             })
           });
-          var data = await resp.json();
-          if (!resp.ok || !data.ok) {
-            throw new Error(data.error || '本機執行失敗');
+          var startData = await startResp.json();
+          if (!startResp.ok || !startData.ok) {
+            throw new Error(startData.error || '無法啟動本機任務');
           }
-          var driveFileId = '';
-          if (document.getElementById('autoUploadDriveCheck').checked && data.record.fileSizeBytes <= 25 * 1024 * 1024) {
-            showMsg(mainBanner, 'info', '正在同步上傳檔案至 Drive「檔案存取區」...');
-            var b64Resp = await fetch(baseUrl + '/api/file-base64/' + encodeURIComponent(data.record.recordId), {
-              headers: { 'X-YT22-Token': token }
-            });
-            var b64Data = await b64Resp.json();
-            if (b64Resp.ok && b64Data.ok) {
-              var upRes = await gasCall('uploadMediaToDriveFolder', state.sessionToken, {
-                filename: b64Data.filename,
-                ext: b64Data.ext,
-                videoId: state.inspected.videoId,
-                base64Data: b64Data.base64Data
+
+          state.activeJobId = startData.job.jobId;
+          renderProgress(startData.job);
+
+          state.pollTimer = setInterval(async function () {
+            try {
+              var pollResp = await fetch(baseUrl + '/api/jobs/' + encodeURIComponent(state.activeJobId), {
+                headers: { 'X-YT22-Token': token }
               });
-              driveFileId = upRes.fileId || '';
+              var pollData = await pollResp.json();
+              if (!pollResp.ok || !pollData.ok) {
+                throw new Error(pollData.error || '查詢進度失敗');
+              }
+              var job = pollData.job;
+              renderProgress(job);
+
+              if (job.status === 'completed') {
+                stopPolling();
+                var driveFileId = '';
+                if (document.getElementById('autoUploadDriveCheck').checked && job.record.fileSizeBytes <= 25 * 1024 * 1024) {
+                  progressPhase.textContent = '正在同步上傳至 Drive「檔案存取區」...';
+                  var b64Resp = await fetch(baseUrl + '/api/file-base64/' + encodeURIComponent(job.record.recordId), {
+                    headers: { 'X-YT22-Token': token }
+                  });
+                  var b64Data = await b64Resp.json();
+                  if (b64Resp.ok && b64Data.ok) {
+                    var upRes = await gasCall('uploadMediaToDriveFolder', state.sessionToken, {
+                      filename: b64Data.filename,
+                      ext: b64Data.ext,
+                      videoId: state.inspected.videoId,
+                      base64Data: b64Data.base64Data
+                    });
+                    driveFileId = upRes.fileId || '';
+                  }
+                }
+                await gasCall('appendTaskLog', state.sessionToken, {
+                  url: state.inspected.canonicalUrl,
+                  videoId: state.inspected.videoId,
+                  title: state.inspected.title,
+                  format: document.getElementById('formatSelect').value,
+                  quality: document.getElementById('qualitySelect').value,
+                  licenseCode: job.record.licenseCode,
+                  status: driveFileId ? 'synced_drive' : 'completed_local',
+                  driveFileId: driveFileId,
+                  localPath: job.record.filePath
+                });
+                progressPhase.textContent = '全部完成' + (driveFileId ? '（已同步 Drive 檔案存取區）' : '') + '！';
+                btn.disabled = false;
+                setStepper(4);
+                showMsg(mainBanner, 'ok', 'Step 3 完成：' + job.record.sanitizedFilename);
+                await Promise.all([refreshLogs(), refreshDriveFiles()]);
+              } else if (job.status === 'failed' || job.status === 'cancelled') {
+                stopPolling();
+                btn.disabled = false;
+                showMsg(mainBanner, 'error', job.error || job.message || '任務已結束');
+              }
+            } catch (pollErr) {
+              stopPolling();
+              btn.disabled = false;
+              showMsg(mainBanner, 'error', pollErr.message);
             }
-          }
-          await gasCall('appendTaskLog', state.sessionToken, {
-            url: state.inspected.canonicalUrl,
-            videoId: state.inspected.videoId,
-            title: state.inspected.title,
-            format: document.getElementById('formatSelect').value,
-            quality: document.getElementById('qualitySelect').value,
-            licenseCode: data.record.licenseCode,
-            status: driveFileId ? 'synced_drive' : 'completed_local',
-            driveFileId: driveFileId,
-            localPath: data.record.filePath
+          }, 800);
+        } catch (err) {
+          btn.disabled = false;
+          showMsg(mainBanner, 'error', err.message);
+        }
+      });
+
+      cancelJobBtn.addEventListener('click', async function () {
+        if (!state.activeJobId) return;
+        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
+        var token = document.getElementById('localTokenInput').value.trim();
+        try {
+          await fetch(baseUrl + '/api/jobs/' + encodeURIComponent(state.activeJobId) + '/cancel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-YT22-Token': token },
+            body: '{}'
           });
-          showMsg(mainBanner, 'ok', '本機轉檔完成' + (driveFileId ? '並已上傳至 Drive 檔案存取區' : '') + '：' + data.record.sanitizedFilename);
-          await refreshLogs();
-          await refreshDriveFiles();
+          stopPolling();
+          document.getElementById('localBridgeBtn').disabled = false;
+          progressPhase.textContent = '使用者已取消任務';
+          cancelJobBtn.style.display = 'none';
+          showMsg(mainBanner, 'info', '已取消下載任務。');
         } catch (err) {
           showMsg(mainBanner, 'error', err.message);
         }
@@ -515,15 +779,8 @@
       });
 
       document.getElementById('refreshDriveBtn').addEventListener('click', refreshDriveFiles);
-      document.getElementById('driveActiveBtn').addEventListener('click', function () {
-        state.showDriveTrash = false;
-        refreshDriveFiles();
-      });
-      document.getElementById('driveTrashBtn').addEventListener('click', function () {
-        state.showDriveTrash = true;
-        refreshDriveFiles();
-      });
-
+      document.getElementById('driveActiveBtn').addEventListener('click', function () { state.showDriveTrash = false; refreshDriveFiles(); });
+      document.getElementById('driveTrashBtn').addEventListener('click', function () { state.showDriveTrash = true; refreshDriveFiles(); });
       document.getElementById('backupDriveBtn').addEventListener('click', async function () {
         try {
           var res = await gasCall('exportLogsToDriveCsv', state.sessionToken);
@@ -532,16 +789,9 @@
           showMsg(mainBanner, 'error', err.message);
         }
       });
-
       document.getElementById('refreshBtn').addEventListener('click', refreshLogs);
-      document.getElementById('tabActiveBtn').addEventListener('click', function () {
-        state.showTrash = false;
-        refreshLogs();
-      });
-      document.getElementById('tabTrashBtn').addEventListener('click', function () {
-        state.showTrash = true;
-        refreshLogs();
-      });
+      document.getElementById('tabActiveBtn').addEventListener('click', function () { state.showTrash = false; refreshLogs(); });
+      document.getElementById('tabTrashBtn').addEventListener('click', function () { state.showTrash = true; refreshLogs(); });
 
       function syncGasQualityOptions() {
         var fmt = document.getElementById('formatSelect').value;
@@ -576,34 +826,6 @@
       if (savedToken) {
         document.getElementById('localTokenInput').value = savedToken;
       }
-
-      document.getElementById('testLocalBtn').addEventListener('click', async function () {
-        var baseUrl = document.getElementById('localUrlInput').value.replace(/\/+$/, '');
-        var token = document.getElementById('localTokenInput').value.trim();
-        var badge = document.getElementById('localConnBadge');
-        if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(baseUrl) || !token) {
-          badge.className = 'pill danger';
-          badge.textContent = '請填妥網址與 Token';
-          return;
-        }
-        try {
-          var resp = await fetch(baseUrl + '/api/diagnostics', {
-            headers: { 'X-YT22-Token': token }
-          });
-          var data = await resp.json();
-          if (!resp.ok || !data.ok) {
-            throw new Error(data.error || '驗證失敗');
-          }
-          sessionStorage.setItem('yt22_local_token', token);
-          badge.className = 'pill ok';
-          badge.textContent = '已連線本機 (' + (data.diagnostics.readyForMp3 ? 'MP4/MP3 就緒' : '僅檢視') + ')';
-          showMsg(mainBanner, 'ok', '已成功配對本機 Spoke！Token 已暫存於本次瀏覽器工作階段。');
-        } catch (err) {
-          badge.className = 'pill danger';
-          badge.textContent = '連線失敗';
-          showMsg(mainBanner, 'error', '無法連線本機 Spoke：' + err.message);
-        }
-      });
 
       gasCall('getAppBootstrap').then(function (boot) {
         if (boot.authorizedEmail) {

@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 const { LocalStorage, resolveInsideDir } = require('../local-app/storage');
-const { MediaEngine, resolveBinaryPath } = require('../local-app/media-engine');
+const { MediaEngine, resolveBinaryPath, parseProgressLine } = require('../local-app/media-engine');
 const { createApp } = require('../local-app/server');
 
 function makeTempDir() {
@@ -225,10 +225,51 @@ test('Local HTTP Server enforces CSRF/Origin/Token security and full CC download
     }, { recordId });
     assert.equal(restRes.status, 200);
     assert.equal(restRes.json.record.isDeleted, false);
+
+    // 9. Async job creation & polling completes cleanly
+    const jobCreateRes = await httpRequest(info.port, 'POST', '/api/jobs', {
+      'X-YT22-Token': info.token
+    }, {
+      url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      format: 'mp3',
+      quality: '192'
+    });
+    assert.equal(jobCreateRes.status, 200);
+    assert.ok(jobCreateRes.json.job.jobId);
+
+    let finalJob = null;
+    for (let i = 0; i < 20; i++) {
+      const pollRes = await httpRequest(info.port, 'GET', `/api/jobs/${jobCreateRes.json.job.jobId}`, {
+        'X-YT22-Token': info.token
+      });
+      assert.equal(pollRes.status, 200);
+      if (pollRes.json.job.status === 'completed') {
+        finalJob = pollRes.json.job;
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 20));
+    }
+    assert.ok(finalJob);
+    assert.equal(finalJob.percent, 100);
+    assert.ok(finalJob.record.sanitizedFilename.endsWith('.mp3'));
   } finally {
     await app.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('parseProgressLine extracts yt-dlp download percentage, speed, ETA, and FFmpeg phase', () => {
+  const dl = parseProgressLine('[download]  42.3% of ~ 125.40MiB at    3.20MiB/s ETA 00:22');
+  assert.equal(dl.phase, 'downloading');
+  assert.equal(dl.percent, 42.3);
+  assert.equal(dl.speed, '3.20MiB/s');
+  assert.equal(dl.eta, '00:22');
+
+  const conv = parseProgressLine('[ExtractAudio] Destination: song.mp3');
+  assert.equal(conv.phase, 'converting');
+  assert.equal(conv.percent, 96);
+
+  assert.equal(parseProgressLine('random debug line'), null);
 });
 
 test('resolveBinaryPath finds WinGet Packages executables even when PATH is stale', () => {

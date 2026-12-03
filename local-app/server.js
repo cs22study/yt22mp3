@@ -119,6 +119,37 @@ function createApp(options = {}) {
   const mediaEngine = options.mediaEngine || new MediaEngine(options.engineOptions);
   const publicDir = path.join(__dirname, 'public');
   const sharedDir = path.resolve(__dirname, '..', 'shared');
+  const jobs = new Map();
+
+  function sanitizeJobView(job) {
+    return {
+      jobId: job.jobId,
+      status: job.status,
+      phase: job.phase,
+      percent: job.percent,
+      speed: job.speed,
+      eta: job.eta,
+      message: job.message,
+      filename: job.filename,
+      format: job.format,
+      quality: job.quality,
+      video: job.video,
+      record: job.record,
+      error: job.error,
+      createdAt: job.createdAt,
+      updatedAt: job.updatedAt
+    };
+  }
+
+  function pruneOldJobs() {
+    if (jobs.size <= 50) return;
+    for (const [id, j] of jobs.entries()) {
+      if (j.status !== 'running' && j.status !== 'pending') {
+        jobs.delete(id);
+        if (jobs.size <= 40) break;
+      }
+    }
+  }
 
   const server = http.createServer(async (req, res) => {
     const originHeader = req.headers.origin || '';
@@ -310,6 +341,144 @@ function createApp(options = {}) {
         });
 
         sendJson(res, 200, { ok: true, record, video });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname === '/api/jobs') {
+        const body = await readJsonBody(req);
+        const parsed = parseYouTubeUrl(body.url);
+        if (!parsed.valid) {
+          sendJson(res, 400, { ok: false, error: parsed.error });
+          return;
+        }
+        const optCheck = validateConversionOptions(body.format, body.quality);
+        if (!optCheck.valid) {
+          sendJson(res, 400, { ok: false, error: optCheck.error });
+          return;
+        }
+
+        const video = await mediaEngine.inspectVideo(parsed.canonicalUrl, parsed.videoId);
+        const strictCcOnly = body.strictCcOnly === true;
+        if (strictCcOnly && !video.isCreativeCommons) {
+          sendJson(res, 403, {
+            ok: false,
+            error: `嚴格版權模式已阻擋下載：此影片授權為「${video.licenseLabel}」，非 Creative Commons 無限制授權。`
+          });
+          return;
+        }
+
+        const resolvedTarget = storage.resolveUniqueDownloadPath(
+          video.title,
+          video.videoId,
+          optCheck.format
+        );
+
+        pruneOldJobs();
+        const jobId = crypto.randomUUID();
+        const job = {
+          jobId,
+          status: 'running',
+          phase: 'starting',
+          percent: 1,
+          speed: '',
+          eta: '',
+          message: '正在啟動下載引擎...',
+          filename: resolvedTarget.filename,
+          format: optCheck.format,
+          quality: optCheck.quality,
+          video,
+          record: null,
+          error: '',
+          child: null,
+          cancelled: false,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        jobs.set(jobId, job);
+
+        mediaEngine.downloadMedia({
+          canonicalUrl: parsed.canonicalUrl,
+          format: optCheck.format,
+          quality: optCheck.quality,
+          targetFilePath: resolvedTarget.fullPath,
+          onSpawn: (child) => {
+            job.child = child;
+          },
+          onProgress: (p) => {
+            if (job.cancelled) return;
+            job.phase = p.phase;
+            job.percent = p.percent;
+            job.speed = p.speed;
+            job.eta = p.eta;
+            job.message = p.message;
+            job.updatedAt = new Date().toISOString();
+          }
+        }).then((dlResult) => {
+          if (job.cancelled) return;
+          const record = storage.addRecord({
+            videoId: video.videoId,
+            canonicalUrl: parsed.canonicalUrl,
+            originalTitle: video.title,
+            sanitizedFilename: resolvedTarget.filename,
+            format: optCheck.format,
+            quality: optCheck.quality,
+            licenseCode: video.licenseCode,
+            licenseLabel: video.licenseLabel,
+            status: 'completed',
+            fileSizeBytes: dlResult.fileSizeBytes,
+            filePath: dlResult.filePath,
+            notes: strictCcOnly ? 'CC verified' : 'Personal offline use'
+          });
+          job.status = 'completed';
+          job.phase = 'completed';
+          job.percent = 100;
+          job.speed = '';
+          job.eta = '';
+          job.message = '下載與轉檔完成！';
+          job.record = record;
+          job.child = null;
+          job.updatedAt = new Date().toISOString();
+        }).catch((err) => {
+          if (job.cancelled) return;
+          job.status = 'failed';
+          job.phase = 'failed';
+          job.error = err.message || '下載/轉檔失敗';
+          job.message = job.error;
+          job.child = null;
+          job.updatedAt = new Date().toISOString();
+        });
+
+        sendJson(res, 200, { ok: true, job: sanitizeJobView(job) });
+        return;
+      }
+
+      if (req.method === 'GET' && pathname.startsWith('/api/jobs/')) {
+        const jobId = pathname.slice('/api/jobs/'.length);
+        const job = jobs.get(jobId);
+        if (!job) {
+          sendJson(res, 404, { ok: false, error: '找不到指定的轉檔任務' });
+          return;
+        }
+        sendJson(res, 200, { ok: true, job: sanitizeJobView(job) });
+        return;
+      }
+
+      if (req.method === 'POST' && pathname.startsWith('/api/jobs/') && pathname.endsWith('/cancel')) {
+        const jobId = pathname.slice('/api/jobs/'.length, -'/cancel'.length);
+        const job = jobs.get(jobId);
+        if (!job) {
+          sendJson(res, 404, { ok: false, error: '找不到指定的轉檔任務' });
+          return;
+        }
+        job.cancelled = true;
+        job.status = 'cancelled';
+        job.phase = 'cancelled';
+        job.message = '使用者已取消此任務';
+        job.updatedAt = new Date().toISOString();
+        if (job.child && !job.child.killed) {
+          job.child.kill('SIGTERM');
+        }
+        sendJson(res, 200, { ok: true, job: sanitizeJobView(job) });
         return;
       }
 

@@ -70,17 +70,53 @@ function resolveBinaryPath(commandName, env = process.env, platform = process.pl
   return commandName;
 }
 
+function parseProgressLine(line) {
+  if (typeof line !== 'string') return null;
+  const trimmed = line.trim();
+  if (!trimmed) return null;
+
+  // Example: [download]  42.3% of ~ 125.40MiB at    3.20MiB/s ETA 00:22
+  const dlMatch = trimmed.match(/\[download\]\s+(\d+(?:\.\d+)?)%(?:.*?at\s+(\S+))?(?:.*?ETA\s+(\S+))?/i);
+  if (dlMatch) {
+    const pct = Math.min(99, Math.max(0, Number(dlMatch[1])));
+    return {
+      phase: 'downloading',
+      percent: pct,
+      speed: dlMatch[2] || '',
+      eta: dlMatch[3] || '',
+      message: `正在下載串流 (${pct.toFixed(1)}%)`
+    };
+  }
+
+  if (trimmed.indexOf('[ExtractAudio]') !== -1 || trimmed.indexOf('[Merger]') !== -1 || trimmed.indexOf('[EmbedThumbnail]') !== -1 || trimmed.indexOf('[Metadata]') !== -1) {
+    return {
+      phase: 'converting',
+      percent: 96,
+      speed: '',
+      eta: '',
+      message: '正在使用 FFmpeg 合併/轉檔並寫入檔案...'
+    };
+  }
+
+  return null;
+}
+
 function runProcess(binary, args, options = {}) {
   return new Promise((resolve, reject) => {
-    const timeoutMs = options.timeoutMs || 15 * 60 * 1000;
+    const timeoutMs = options.timeoutMs || 45 * 60 * 1000;
     const child = spawn(binary, args, {
       shell: false,
       windowsHide: true,
       env: options.env || process.env
     });
 
+    if (typeof options.onSpawn === 'function') {
+      options.onSpawn(child);
+    }
+
     let stdout = '';
     let stderr = '';
+    let lineBuf = '';
     let settled = false;
 
     const timer = setTimeout(() => {
@@ -91,11 +127,25 @@ function runProcess(binary, args, options = {}) {
       }
     }, timeoutMs);
 
+    const handleLineOutput = (text) => {
+      if (typeof options.onLine !== 'function') return;
+      lineBuf += text;
+      const parts = lineBuf.split(/\r?\n|\r/);
+      lineBuf = parts.pop() || '';
+      for (const p of parts) {
+        if (p.trim()) options.onLine(p);
+      }
+    };
+
     child.stdout.on('data', (chunk) => {
-      stdout += chunk.toString('utf8');
+      const str = chunk.toString('utf8');
+      stdout += str;
+      handleLineOutput(str);
     });
     child.stderr.on('data', (chunk) => {
-      stderr += chunk.toString('utf8');
+      const str = chunk.toString('utf8');
+      stderr += str;
+      handleLineOutput(str);
     });
 
     child.on('error', (err) => {
@@ -108,6 +158,9 @@ function runProcess(binary, args, options = {}) {
 
     child.on('close', (code) => {
       clearTimeout(timer);
+      if (lineBuf.trim() && typeof options.onLine === 'function') {
+        options.onLine(lineBuf);
+      }
       if (!settled) {
         settled = true;
         resolve({ code, stdout, stderr });
@@ -211,7 +264,7 @@ class MediaEngine {
     };
   }
 
-  async downloadMedia({ canonicalUrl, format, quality, targetFilePath }) {
+  async downloadMedia({ canonicalUrl, format, quality, targetFilePath, onProgress, onSpawn }) {
     if (this.runner === runProcess) {
       this.refreshBinaryPaths();
     }
@@ -233,6 +286,8 @@ class MediaEngine {
         '--embed-metadata',
         '--no-playlist',
         '--no-warnings',
+        '--newline',
+        '--progress',
         '-o', templateNoExt,
         canonicalUrl
       ];
@@ -247,12 +302,24 @@ class MediaEngine {
         '--merge-output-format', 'mp4',
         '--no-playlist',
         '--no-warnings',
+        '--newline',
+        '--progress',
         '-o', targetFilePath,
         canonicalUrl
       ];
     }
 
-    const res = await this.runner(this.ytDlpBin, args, { timeoutMs: 15 * 60 * 1000 });
+    const res = await this.runner(this.ytDlpBin, args, {
+      timeoutMs: 45 * 60 * 1000,
+      onSpawn,
+      onLine: (line) => {
+        if (typeof onProgress !== 'function') return;
+        const progress = parseProgressLine(line);
+        if (progress) {
+          onProgress(progress);
+        }
+      }
+    });
     if (res.code !== 0) {
       throw new Error(`下載/轉檔失敗: ${res.stderr.slice(0, 300) || '未知錯誤'}`);
     }
@@ -273,5 +340,6 @@ module.exports = {
   MediaEngine,
   formatDuration,
   runProcess,
-  resolveBinaryPath
+  resolveBinaryPath,
+  parseProgressLine
 };

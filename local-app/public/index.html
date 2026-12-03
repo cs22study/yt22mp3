@@ -17,6 +17,7 @@
       --ok: #22c55e;
       --warn: #f59e0b;
       --danger: #ef4444;
+      --purple: #818cf8;
       --radius: 14px;
     }
     * { box-sizing: border-box; }
@@ -28,200 +29,137 @@
       min-height: 100vh;
       line-height: 1.5;
     }
-    .container {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 24px 18px 48px;
-    }
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-    .brand h1 {
-      margin: 0;
-      font-size: 1.45rem;
-      letter-spacing: 0.3px;
-    }
-    .brand p {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-    .status-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .container { max-width: 1060px; margin: 0 auto; padding: 22px 18px 48px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .brand h1 { margin: 0; font-size: 1.45rem; letter-spacing: 0.3px; }
+    .brand p { margin: 4px 0 0; color: var(--muted); font-size: 0.88rem; }
+    .status-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-      background: var(--panel);
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px;
+      border-radius: 999px; font-size: 0.8rem; font-weight: 700;
+      border: 1px solid var(--border); background: var(--panel);
     }
-    .pill.ok { border-color: rgba(34, 197, 94, 0.45); color: #86efac; }
-    .pill.warn { border-color: rgba(245, 158, 11, 0.45); color: #fcd34d; }
-    .pill.danger { border-color: rgba(239, 68, 68, 0.45); color: #fca5a5; }
+    .pill.ok { border-color: rgba(34, 197, 94, 0.55); color: #86efac; background: rgba(22, 163, 74, 0.14); }
+    .pill.warn { border-color: rgba(245, 158, 11, 0.55); color: #fcd34d; background: rgba(245, 158, 11, 0.12); }
+    .pill.danger { border-color: rgba(239, 68, 68, 0.55); color: #fca5a5; background: rgba(239, 68, 68, 0.12); }
+
+    /* Stepper Bar */
+    .stepper {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px; margin-bottom: 18px;
+    }
+    .step-chip {
+      display: flex; align-items: center; gap: 10px; padding: 10px 14px;
+      border-radius: 12px; background: var(--panel); border: 1px solid var(--border);
+      font-size: 0.86rem; color: var(--muted); transition: all 0.2s ease;
+    }
+    .step-chip.active { border-color: var(--accent); color: var(--text); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.18); }
+    .step-chip.done { border-color: rgba(34, 197, 94, 0.6); color: #bbf7d0; }
+    .step-num {
+      padding: 2px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 800;
+      background: var(--panel-alt); color: var(--text);
+    }
+    .step-chip.active .step-num { background: var(--accent-strong); color: #fff; }
+    .step-chip.done .step-num { background: #16a34a; color: #fff; }
+
+    /* Step Cards */
     .card {
-      background: rgba(19, 26, 46, 0.92);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 18px;
+      background: rgba(19, 26, 46, 0.94); border: 2px solid var(--border);
+      border-radius: var(--radius); padding: 20px; margin-bottom: 18px;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
     }
-    .card-title {
-      margin: 0 0 14px;
-      font-size: 1.05rem;
-      font-weight: 700;
+    .card-step-1 { border-color: rgba(14, 165, 233, 0.65); }
+    .card-step-2 { border-color: rgba(34, 197, 94, 0.65); }
+    .card-step-3 { border-color: rgba(129, 140, 248, 0.55); }
+    .card-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .card-title { margin: 0; font-size: 1.08rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+    .step-badge {
+      display: inline-block; padding: 3px 10px; border-radius: 8px;
+      font-size: 0.78rem; font-weight: 800; letter-spacing: 0.5px; color: #fff;
     }
-    .input-group {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
+    .badge-blue { background: linear-gradient(135deg, #0284c7, #38bdf8); }
+    .badge-green { background: linear-gradient(135deg, #15803d, #22c55e); }
+    .badge-purple { background: linear-gradient(135deg, #4f46e5, #818cf8); }
+
+    .input-group { display: flex; gap: 10px; flex-wrap: wrap; }
     input[type="url"], input[type="text"], select {
-      background: #0d1324;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 11px 14px;
-      font-size: 0.95rem;
-      outline: none;
+      background: #0d1324; color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 14px; font-size: 0.95rem; outline: none;
     }
-    input[type="url"]:focus, input[type="text"]:focus, select:focus {
-      border-color: var(--accent);
-    }
-    .url-input {
-      flex: 1 1 320px;
-    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .url-input { flex: 1 1 320px; }
+
     button {
-      border: none;
-      border-radius: 10px;
-      padding: 10px 16px;
-      font-size: 0.92rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: transform 0.08s ease, opacity 0.15s ease;
+      border: none; border-radius: 10px; padding: 11px 18px; font-size: 0.93rem;
+      font-weight: 700; cursor: pointer; transition: transform 0.08s ease, opacity 0.15s ease, box-shadow 0.15s ease;
     }
     button:active { transform: translateY(1px); }
-    button:disabled { opacity: 0.55; cursor: not-allowed; }
-    .btn-primary { background: var(--accent-strong); color: #fff; }
-    .btn-success { background: #16a34a; color: #fff; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-step1 { background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #fff; box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35); }
+    .btn-step2 { background: linear-gradient(135deg, #15803d, #22c55e); color: #fff; box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35); }
+    .btn-amber { background: linear-gradient(135deg, #d97706, #f59e0b); color: #0b1020; }
     .btn-secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
-    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
-    .controls-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-      gap: 12px;
-      margin-top: 14px;
-    }
-    .field label {
-      display: block;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
+    .btn-danger { background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+
+    .controls-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 14px; }
+    .field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 5px; }
     .field select { width: 100%; }
-    .toggle-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 14px;
-      font-size: 0.88rem;
-      color: var(--muted);
-    }
+    .toggle-row { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 0.88rem; color: var(--muted); }
+
     .preview-box {
-      display: none;
-      margin-top: 16px;
-      padding: 16px;
-      border-radius: 12px;
-      background: var(--panel-alt);
-      border: 1px solid var(--border);
-      gap: 16px;
-      align-items: flex-start;
+      display: none; padding: 16px; border-radius: 12px;
+      background: var(--panel-alt); border: 1px solid var(--border); gap: 16px; align-items: flex-start;
     }
     .preview-box.visible { display: flex; flex-wrap: wrap; }
-    .preview-thumb {
-      width: 220px;
-      max-width: 100%;
-      border-radius: 10px;
-      object-fit: cover;
-      background: #090d1a;
-    }
+    .preview-thumb { width: 220px; max-width: 100%; border-radius: 10px; object-fit: cover; background: #090d1a; }
     .preview-meta { flex: 1 1 300px; }
     .preview-meta h3 { margin: 0 0 6px; font-size: 1.08rem; }
-    .meta-line {
-      font-size: 0.86rem;
-      color: var(--muted);
-      margin: 4px 0;
-      word-break: break-all;
-    }
+    .meta-line { font-size: 0.86rem; color: var(--muted); margin: 4px 0; word-break: break-all; }
     .filename-chip {
-      display: inline-block;
-      margin-top: 6px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      background: #0d1324;
-      border: 1px dashed var(--accent);
-      color: #bae6fd;
-      font-family: Consolas, monospace;
-      font-size: 0.85rem;
-      word-break: break-all;
+      display: inline-block; margin-top: 6px; padding: 7px 11px; border-radius: 8px;
+      background: #0d1324; border: 1px dashed var(--accent); color: #bae6fd;
+      font-family: Consolas, monospace; font-size: 0.85rem; word-break: break-all;
     }
-    .banner {
-      margin-top: 12px;
-      padding: 11px 14px;
-      border-radius: 10px;
-      font-size: 0.9rem;
-      display: none;
+
+    /* Progress Bar */
+    .progress-box {
+      display: none; margin-top: 16px; padding: 14px 16px; border-radius: 12px;
+      background: #0d1324; border: 1px solid rgba(56, 189, 248, 0.45);
     }
+    .progress-box.visible { display: block; }
+    .progress-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 0.9rem; margin-bottom: 8px; flex-wrap: wrap; }
+    .progress-track {
+      width: 100%; height: 14px; border-radius: 999px; background: #1e293b; overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%; width: 0%; border-radius: 999px;
+      background: linear-gradient(90deg, #0ea5e9, #22c55e, #38bdf8);
+      background-size: 200% 100%;
+      animation: moveStripe 1.6s linear infinite;
+      transition: width 0.3s ease;
+    }
+    @keyframes moveStripe {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .progress-sub { margin-top: 7px; font-size: 0.82rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+
+    .banner { margin-top: 12px; padding: 11px 14px; border-radius: 10px; font-size: 0.9rem; display: none; }
     .banner.visible { display: block; }
     .banner.info { background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.4); color: #bae6fd; }
     .banner.ok { background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.4); color: #bbf7d0; }
     .banner.error { background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-    }
+
+    .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
     .tab-buttons { display: flex; gap: 8px; }
     .tab-btn.active { background: var(--accent-strong); color: #fff; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
-    th, td {
-      text-align: left;
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
     th { color: var(--muted); font-weight: 600; }
     .table-wrap { overflow-x: auto; }
     .actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
-    .hint-code {
-      background: #0b1020;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-family: Consolas, monospace;
-      font-size: 0.82rem;
-      color: #cbd5e1;
-      overflow-x: auto;
-    }
+    .hint-code { background: #0b1020; border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font-family: Consolas, monospace; font-size: 0.82rem; color: #cbd5e1; overflow-x: auto; }
   </style>
 </head>
 <body>
@@ -229,29 +167,36 @@
     <header>
       <div class="brand">
         <h1>yt22mp3 轉檔APP (本機 Spoke 工作站)</h1>
-        <p>零廣告・安全白名單網址檢查・保留原影片名稱・本機記錄檔與軟刪除復原</p>
+        <p>零廣告・安全白名單網址・保留原片名・即時進度條・本機記錄檔與軟刪除復原</p>
       </div>
       <div class="status-row">
         <span id="badgeYtdlp" class="pill warn">檢測 yt-dlp...</span>
         <span id="badgeFfmpeg" class="pill warn">檢測 ffmpeg...</span>
-        <span id="badgeSecurity" class="pill ok">CSRF Token 已鎖定</span>
-        <button id="copyTokenBtn" class="btn-secondary" type="button" style="padding:5px 12px; border-radius:999px; font-size:0.8rem;">複製 GAS 配對 Token</button>
+        <button id="copyTokenBtn" class="btn-amber" type="button" style="padding:7px 14px; border-radius:999px; font-size:0.82rem;">複製 GAS 配對 Token</button>
       </div>
     </header>
 
-    <section id="diagAlert" class="card" style="display:none;">
+    <div class="stepper">
+      <div id="navStep1" class="step-chip active"><span class="step-num">STEP 1</span><span>貼上網址並解析影片</span></div>
+      <div id="navStep2" class="step-chip"><span class="step-num">STEP 2</span><span>確認檔名並下載轉檔</span></div>
+      <div id="navStep3" class="step-chip"><span class="step-num">STEP 3</span><span>管理本機檔案與記錄</span></div>
+    </div>
+
+    <section id="diagAlert" class="card" style="display:none; border-color: rgba(245,158,11,0.6);">
       <h2 class="card-title">本機轉檔工具尚待安裝</h2>
       <p style="margin:0 0 8px; color: var(--muted); font-size:0.9rem;">
-        本機網頁與記錄系統已就緒；若要實際執行 YouTube 影片下載與 MP3 轉檔，請於 Windows PowerShell 安裝免費開源工具 <code>yt-dlp</code> 與 <code>ffmpeg</code> 後重新整理：
+        請於 Windows PowerShell 安裝免費開源工具 <code>yt-dlp</code> 與 <code>ffmpeg</code> 後點擊重新整理或執行 <code>restart-local.bat</code>：
       </p>
       <div class="hint-code">winget install yt-dlp.yt-dlp Gyan.FFmpeg</div>
     </section>
 
-    <section class="card">
-      <h2 class="card-title">1. 輸入 YouTube 影片網址並檢查授權與原片名</h2>
+    <section class="card card-step-1">
+      <div class="card-header">
+        <h2 class="card-title"><span class="step-badge badge-blue">STEP 1</span> 輸入 YouTube 影片網址與輸出格式</h2>
+      </div>
       <div class="input-group">
         <input id="urlInput" class="url-input" type="url" placeholder="貼上 https://www.youtube.com/watch?v=... 或 https://youtu.be/..." autocomplete="off" />
-        <button id="inspectBtn" class="btn-primary" type="button">解析影片資訊</button>
+        <button id="inspectBtn" class="btn-step1" type="button">Step 1：解析影片資訊</button>
       </div>
 
       <div class="controls-grid">
@@ -274,6 +219,13 @@
       </label>
 
       <div id="statusBanner" class="banner"></div>
+    </section>
+
+    <section id="step2Card" class="card card-step-2">
+      <div class="card-header">
+        <h2 class="card-title"><span class="step-badge badge-green">STEP 2</span> 確認原片名並開始下載 / 轉檔</h2>
+      </div>
+      <p id="step2EmptyHint" class="meta-line" style="margin:0;">請先完成上方 <strong>Step 1</strong> 解析影片網址，此處將顯示影片預覽、保留原片名與下載按鈕。</p>
 
       <div id="previewBox" class="preview-box">
         <img id="previewThumb" class="preview-thumb" alt="影片縮圖" />
@@ -284,13 +236,33 @@
           <div class="meta-line">預計保留檔名：</div>
           <div id="previewFilename" class="filename-chip"></div>
           <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
-            <button id="downloadBtn" class="btn-success" type="button">開始下載 / 轉檔至本機</button>
+            <button id="downloadBtn" class="btn-step2" type="button">Step 2：開始下載 / 轉檔至本機</button>
           </div>
+        </div>
+      </div>
+
+      <div id="progressBox" class="progress-box">
+        <div class="progress-top">
+          <strong id="progressPhase">準備中...</strong>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <span id="progressPercent" style="font-weight:800; color:#7dd3fc;">0%</span>
+            <button id="cancelJobBtn" class="btn-danger" type="button" style="padding:5px 12px; font-size:0.8rem;">取消任務</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="progressFill" class="progress-fill"></div>
+        </div>
+        <div class="progress-sub">
+          <span id="progressFileHint"></span>
+          <span id="progressStats"></span>
         </div>
       </div>
     </section>
 
-    <section class="card">
+    <section class="card card-step-3">
+      <div class="card-header">
+        <h2 class="card-title"><span class="step-badge badge-purple">STEP 3</span> 本機下載紀錄與軟刪除復原</h2>
+      </div>
       <div class="tabs">
         <div class="tab-buttons">
           <button id="tabActiveBtn" class="btn-secondary tab-btn active" type="button">下載紀錄</button>
@@ -329,7 +301,8 @@
         token: '',
         inspectedVideo: null,
         showTrash: false,
-        diagnostics: null
+        activeJobId: '',
+        pollTimer: null
       };
 
       var urlInput = document.getElementById('urlInput');
@@ -339,6 +312,7 @@
       var strictCcCheckbox = document.getElementById('strictCcCheckbox');
       var statusBanner = document.getElementById('statusBanner');
       var previewBox = document.getElementById('previewBox');
+      var step2EmptyHint = document.getElementById('step2EmptyHint');
       var previewThumb = document.getElementById('previewThumb');
       var previewTitle = document.getElementById('previewTitle');
       var previewChannel = document.getElementById('previewChannel');
@@ -346,10 +320,26 @@
       var previewLicense = document.getElementById('previewLicense');
       var previewFilename = document.getElementById('previewFilename');
       var downloadBtn = document.getElementById('downloadBtn');
+      var progressBox = document.getElementById('progressBox');
+      var progressPhase = document.getElementById('progressPhase');
+      var progressPercent = document.getElementById('progressPercent');
+      var progressFill = document.getElementById('progressFill');
+      var progressFileHint = document.getElementById('progressFileHint');
+      var progressStats = document.getElementById('progressStats');
+      var cancelJobBtn = document.getElementById('cancelJobBtn');
       var logsBody = document.getElementById('logsBody');
       var logPathHint = document.getElementById('logPathHint');
       var tabActiveBtn = document.getElementById('tabActiveBtn');
       var tabTrashBtn = document.getElementById('tabTrashBtn');
+
+      function setStepper(stepNum) {
+        var s1 = document.getElementById('navStep1');
+        var s2 = document.getElementById('navStep2');
+        var s3 = document.getElementById('navStep3');
+        s1.className = 'step-chip ' + (stepNum > 1 ? 'done' : 'active');
+        s2.className = 'step-chip ' + (stepNum > 2 ? 'done' : (stepNum === 2 ? 'active' : ''));
+        s3.className = 'step-chip ' + (stepNum === 3 ? 'active' : '');
+      }
 
       function showBanner(type, text) {
         statusBanner.className = 'banner visible ' + type;
@@ -363,7 +353,7 @@
 
       function populateQualityOptions() {
         var fmt = formatSelect.value;
-        qualitySelect.innerHTML = '';
+        qualitySelect.textContent = '';
         var opts = fmt === 'mp3'
           ? [
               { value: '320', label: '320 kbps (高音質)' },
@@ -410,7 +400,6 @@
       }
 
       function renderDiagnostics(diag) {
-        state.diagnostics = diag;
         var yBadge = document.getElementById('badgeYtdlp');
         var fBadge = document.getElementById('badgeFfmpeg');
         var alertBox = document.getElementById('diagAlert');
@@ -436,6 +425,7 @@
 
       function renderVideoPreview(video) {
         state.inspectedVideo = video;
+        step2EmptyHint.style.display = 'none';
         previewTitle.textContent = video.title;
         previewChannel.textContent = video.channelTitle;
         previewDuration.textContent = video.durationText;
@@ -452,6 +442,21 @@
 
         updateFilenamePreview();
         previewBox.classList.add('visible');
+        setStepper(2);
+      }
+
+      function renderJobProgress(job) {
+        progressBox.classList.add('visible');
+        var pct = Number(job.percent || 0);
+        progressFill.style.width = pct + '%';
+        progressPercent.textContent = pct.toFixed(1).replace(/\.0$/, '') + '%';
+        progressPhase.textContent = job.message || '處理中...';
+        progressFileHint.textContent = '目標檔名：' + (job.filename || '');
+        var statsParts = [];
+        if (job.speed) statsParts.push('速度 ' + job.speed);
+        if (job.eta) statsParts.push('剩餘 ' + job.eta);
+        progressStats.textContent = statsParts.join(' ｜ ');
+        cancelJobBtn.style.display = (job.status === 'running') ? 'inline-block' : 'none';
       }
 
       function renderLogs(items) {
@@ -508,7 +513,7 @@
           } else {
             var resBtn = document.createElement('button');
             resBtn.type = 'button';
-            resBtn.className = 'btn-success';
+            resBtn.className = 'btn-step2';
             resBtn.textContent = '復原';
             resBtn.addEventListener('click', function () { handleRestore(item.recordId); });
             tdAct.appendChild(resBtn);
@@ -544,7 +549,7 @@
           return;
         }
         inspectBtn.disabled = true;
-        showBanner('info', '正在安全解析影片資訊與版權授權...');
+        showBanner('info', '正在安全解析影片資訊與保留檔名...');
         try {
           var data = await apiFetch('/api/inspect', {
             method: 'POST',
@@ -552,9 +557,9 @@
           });
           renderVideoPreview(data.video);
           if (data.video.isCreativeCommons) {
-            showBanner('ok', '已確認為 Creative Commons 無限制授權影片，可開始下載。');
+            showBanner('ok', 'Step 1 完成：已確認為 Creative Commons 無限制授權影片，請繼續 Step 2。');
           } else {
-            showBanner('info', '已解析影片資訊（僅供個人設備離線自用，請勿散布外流）。');
+            showBanner('info', 'Step 1 完成（個人設備離線自用模式）：請確認下方檔名後點擊綠色 Step 2 按鈕。');
           }
         } catch (err) {
           showBanner('error', err.message);
@@ -563,12 +568,20 @@
         }
       }
 
+      function stopPolling() {
+        if (state.pollTimer) {
+          clearInterval(state.pollTimer);
+          state.pollTimer = null;
+        }
+      }
+
       async function handleDownload() {
         if (!state.inspectedVideo) return;
+        stopPolling();
         downloadBtn.disabled = true;
-        showBanner('info', '正在下載並轉換為 ' + formatSelect.value.toUpperCase() + '，請稍候...');
+        hideBanner();
         try {
-          var data = await apiFetch('/api/download', {
+          var startData = await apiFetch('/api/jobs', {
             method: 'POST',
             body: JSON.stringify({
               url: state.inspectedVideo.canonicalUrl,
@@ -577,21 +590,55 @@
               strictCcOnly: strictCcCheckbox.checked
             })
           });
-          showBanner('ok', '完成！已保留原片名儲存為：' + data.record.sanitizedFilename);
-          await loadLogs();
+          state.activeJobId = startData.job.jobId;
+          renderJobProgress(startData.job);
+
+          state.pollTimer = setInterval(async function () {
+            try {
+              var poll = await apiFetch('/api/jobs/' + encodeURIComponent(state.activeJobId));
+              var job = poll.job;
+              renderJobProgress(job);
+
+              if (job.status === 'completed') {
+                stopPolling();
+                downloadBtn.disabled = false;
+                setStepper(3);
+                showBanner('ok', 'Step 2 完成！已保留原片名儲存為：' + job.record.sanitizedFilename);
+                await loadLogs();
+              } else if (job.status === 'failed' || job.status === 'cancelled') {
+                stopPolling();
+                downloadBtn.disabled = false;
+                showBanner('error', job.error || job.message || '任務已結束');
+              }
+            } catch (pollErr) {
+              stopPolling();
+              downloadBtn.disabled = false;
+              showBanner('error', pollErr.message);
+            }
+          }, 800);
         } catch (err) {
-          showBanner('error', err.message);
-        } finally {
           downloadBtn.disabled = false;
+          showBanner('error', err.message);
         }
       }
 
+      cancelJobBtn.addEventListener('click', async function () {
+        if (!state.activeJobId) return;
+        try {
+          await apiFetch('/api/jobs/' + encodeURIComponent(state.activeJobId) + '/cancel', { method: 'POST', body: '{}' });
+          stopPolling();
+          downloadBtn.disabled = false;
+          progressPhase.textContent = '已取消任務';
+          cancelJobBtn.style.display = 'none';
+          showBanner('info', '已取消下載任務。');
+        } catch (err) {
+          showBanner('error', err.message);
+        }
+      });
+
       async function handleSoftDelete(recordId) {
         try {
-          await apiFetch('/api/soft-delete', {
-            method: 'POST',
-            body: JSON.stringify({ recordId: recordId })
-          });
+          await apiFetch('/api/soft-delete', { method: 'POST', body: JSON.stringify({ recordId: recordId }) });
           showBanner('ok', '已移至軟刪除資源回收桶，隨時可復原。');
           await loadLogs();
         } catch (err) {
@@ -601,10 +648,7 @@
 
       async function handleRestore(recordId) {
         try {
-          await apiFetch('/api/restore', {
-            method: 'POST',
-            body: JSON.stringify({ recordId: recordId })
-          });
+          await apiFetch('/api/restore', { method: 'POST', body: JSON.stringify({ recordId: recordId }) });
           showBanner('ok', '已成功復原紀錄與本機檔案。');
           await loadLogs();
         } catch (err) {
@@ -622,7 +666,7 @@
         }
         try {
           await navigator.clipboard.writeText(state.token);
-          showBanner('ok', '已複製本機配對 Token！請切換至 GAS Cloud Hub 貼入「貼上本機 X-YT22-Token」欄位。');
+          showBanner('ok', '已複製本機配對 Token！請切換至 GAS Cloud Hub 的 Step 1 欄位貼上。');
         } catch (_err) {
           window.prompt('請手動複製下方本機配對 Token：', state.token);
         }
