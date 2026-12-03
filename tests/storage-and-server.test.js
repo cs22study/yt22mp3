@@ -7,7 +7,7 @@ const os = require('os');
 const path = require('path');
 const http = require('http');
 const { LocalStorage, resolveInsideDir } = require('../local-app/storage');
-const { MediaEngine } = require('../local-app/media-engine');
+const { MediaEngine, resolveBinaryPath } = require('../local-app/media-engine');
 const { createApp } = require('../local-app/server');
 
 function makeTempDir() {
@@ -210,6 +210,21 @@ test('Local HTTP Server enforces CSRF/Origin/Token security and full CC download
     assert.equal(restRes.json.record.isDeleted, false);
   } finally {
     await app.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('resolveBinaryPath finds WinGet Packages executables even when PATH is stale', () => {
+  const tmpDir = makeTempDir();
+  try {
+    const ffmpegBinDir = path.join(tmpDir, 'Microsoft', 'WinGet', 'Packages', 'Gyan.FFmpeg', 'ffmpeg-9.1', 'bin');
+    fs.mkdirSync(ffmpegBinDir, { recursive: true });
+    const fakeFfmpeg = path.join(ffmpegBinDir, 'ffmpeg.exe');
+    fs.writeFileSync(fakeFfmpeg, 'stub');
+
+    const resolved = resolveBinaryPath('ffmpeg', { PATH: '', LOCALAPPDATA: tmpDir }, 'win32');
+    assert.equal(resolved, fakeFfmpeg);
+  } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

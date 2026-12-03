@@ -5,12 +5,78 @@ const fs = require('fs');
 const path = require('path');
 const { sanitizeFilename, classifyLicense } = require('../shared/validation');
 
+function findExecutableInDir(dir, exeNames) {
+  for (const name of exeNames) {
+    const candidate = path.join(dir, name);
+    try {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        return candidate;
+      }
+    } catch (_e) {}
+  }
+  return '';
+}
+
+function findInSubdirs(rootDir, exeNames, maxDepth) {
+  if (maxDepth < 0 || !fs.existsSync(rootDir)) return '';
+  const direct = findExecutableInDir(rootDir, exeNames);
+  if (direct) return direct;
+  if (maxDepth === 0) return '';
+
+  let entries = [];
+  try {
+    entries = fs.readdirSync(rootDir, { withFileTypes: true });
+  } catch (_e) {
+    return '';
+  }
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const found = findInSubdirs(path.join(rootDir, entry.name), exeNames, maxDepth - 1);
+    if (found) return found;
+  }
+  return '';
+}
+
+/**
+ * Resolve binary path from PATH or standard Windows WinGet install directories
+ * so newly installed tools work immediately without requiring OS reboot.
+ */
+function resolveBinaryPath(commandName, env = process.env, platform = process.platform) {
+  const isWin = platform === 'win32';
+  const exeNames = isWin ? [`${commandName}.exe`, `${commandName}.cmd`, commandName] : [commandName];
+
+  const pathVar = env.PATH || env.Path || '';
+  for (const rawDir of pathVar.split(path.delimiter)) {
+    const dir = rawDir.trim().replace(/^"|"$/g, '');
+    if (!dir) continue;
+    const found = findExecutableInDir(dir, exeNames);
+    if (found) return found;
+  }
+
+  if (isWin) {
+    const localAppData = env.LOCALAPPDATA || '';
+    if (localAppData) {
+      const linksDir = path.join(localAppData, 'Microsoft', 'WinGet', 'Links');
+      const fromLinks = findExecutableInDir(linksDir, exeNames);
+      if (fromLinks) return fromLinks;
+
+      const pkgsDir = path.join(localAppData, 'Microsoft', 'WinGet', 'Packages');
+      const fromPkgs = findInSubdirs(pkgsDir, exeNames, 3);
+      if (fromPkgs) return fromPkgs;
+    }
+  }
+
+  return commandName;
+}
+
 function runProcess(binary, args, options = {}) {
   return new Promise((resolve, reject) => {
     const timeoutMs = options.timeoutMs || 15 * 60 * 1000;
     const child = spawn(binary, args, {
       shell: false,
-      windowsHide: true
+      windowsHide: true,
+      env: options.env || process.env
     });
 
     let stdout = '';
@@ -62,22 +128,34 @@ function formatDuration(seconds) {
 
 class MediaEngine {
   constructor(options = {}) {
-    this.ytDlpBin = options.ytDlpBin || 'yt-dlp';
-    this.ffmpegBin = options.ffmpegBin || 'ffmpeg';
+    this.ytDlpBin = options.ytDlpBin || resolveBinaryPath('yt-dlp');
+    this.ffmpegBin = options.ffmpegBin || resolveBinaryPath('ffmpeg');
     this.runner = options.runner || runProcess;
   }
 
+  refreshBinaryPaths() {
+    if (this.ytDlpBin === 'yt-dlp' || !fs.existsSync(this.ytDlpBin)) {
+      this.ytDlpBin = resolveBinaryPath('yt-dlp');
+    }
+    if (this.ffmpegBin === 'ffmpeg' || !fs.existsSync(this.ffmpegBin)) {
+      this.ffmpegBin = resolveBinaryPath('ffmpeg');
+    }
+  }
+
   async checkDiagnostics() {
+    if (this.runner === runProcess) {
+      this.refreshBinaryPaths();
+    }
     const checkTool = async (bin, args) => {
       try {
-        const res = await this.runner(bin, args, { timeoutMs: 8000 });
+        const res = await this.runner(bin, args, { timeoutMs: 25000 });
         if (res.code === 0) {
           const firstLine = (res.stdout || res.stderr).split(/\r?\n/)[0] || 'installed';
-          return { available: true, version: firstLine.trim() };
+          return { available: true, version: firstLine.trim(), path: bin };
         }
-        return { available: false, version: '' };
+        return { available: false, version: '', path: bin };
       } catch (_err) {
-        return { available: false, version: '' };
+        return { available: false, version: '', path: bin };
       }
     };
 
@@ -103,7 +181,7 @@ class MediaEngine {
       canonicalUrl
     ];
 
-    const res = await this.runner(this.ytDlpBin, args, { timeoutMs: 30000 });
+    const res = await this.runner(this.ytDlpBin, args, { timeoutMs: 45000 });
     if (res.code !== 0) {
       throw new Error(`yt-dlp 無法讀取影片資訊: ${res.stderr.slice(0, 240) || '未知錯誤'}`);
     }
@@ -134,7 +212,13 @@ class MediaEngine {
   }
 
   async downloadMedia({ canonicalUrl, format, quality, targetFilePath }) {
+    if (this.runner === runProcess) {
+      this.refreshBinaryPaths();
+    }
     const parsedPath = path.parse(targetFilePath);
+    const ffmpegLocationArgs = (this.ffmpegBin && path.isAbsolute(this.ffmpegBin))
+      ? ['--ffmpeg-location', path.dirname(this.ffmpegBin)]
+      : [];
     let args;
 
     if (format === 'mp3') {
@@ -142,6 +226,7 @@ class MediaEngine {
       const qArg = qualityMap[quality] || '2';
       const templateNoExt = path.join(parsedPath.dir, parsedPath.name) + '.%(ext)s';
       args = [
+        ...ffmpegLocationArgs,
         '-x',
         '--audio-format', 'mp3',
         '--audio-quality', qArg,
@@ -157,6 +242,7 @@ class MediaEngine {
         formatSelector = `bestvideo[height<=${quality}][ext=mp4]+bestaudio[ext=m4a]/best[height<=${quality}][ext=mp4]/best[height<=${quality}]`;
       }
       args = [
+        ...ffmpegLocationArgs,
         '-f', formatSelector,
         '--merge-output-format', 'mp4',
         '--no-playlist',
@@ -186,5 +272,6 @@ class MediaEngine {
 module.exports = {
   MediaEngine,
   formatDuration,
-  runProcess
+  runProcess,
+  resolveBinaryPath
 };

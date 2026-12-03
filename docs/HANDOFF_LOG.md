@@ -7,7 +7,7 @@
 | **Shared Core** | `shared/validation.js` | YouTube 網址白名單解析、原片名檔名清理、XSS 轉義、CSV 公式注入防護、CC 授權分類 | 已完成並通過測試 |
 | **Cloud Hub (GAS)** | `gas/Security.gs`, `gas/Storage.gs`, `gas/Code.gs`, `gas/Index.html`, `gas/appsscript.json`, `gas/.clasp.json.example` | Google 白名單帳號鎖定、加鹽 SHA-256 雲端密碼驗證、YouTube Data API v3 / oEmbed 檢查、Sheets 軟刪除、Drive CSV 備份、本機 Spoke 橋接 UI | 已完成並通過沙盒模擬測試 |
 | **Local Spoke** | `local-app/storage.js`, `local-app/media-engine.js`, `local-app/server.js`, `local-app/public/index.html` | 本機 `127.0.0.1:3456` 無廣告工作站、CSRF Token 保護、`yt-dlp`/`ffmpeg` 安全呼叫、本機 JSONL + UTF-8 BOM CSV 記錄檔、實體檔案軟刪除與復原 | 已完成並通過整合測試 |
-| **Automated Tests** | `tests/validation.test.js`, `tests/storage-and-server.test.js`, `tests/gas-backend.test.js` | 14 項自動化單元與整合測試（含 `doGet` `XFrameOptionsMode.DEFAULT` 驗證、資安防禦、檔名保留、軟刪除復原、HTTP API、Drive 存取區上傳與軟刪除、GAS vm 沙盒） | **14/14 全部通過** |
+| **Automated Tests** | `tests/validation.test.js`, `tests/storage-and-server.test.js`, `tests/gas-backend.test.js` | 15 項自動化單元與整合測試（含 WinGet 自動偵測、`doGet` `XFrameOptionsMode.DEFAULT` 驗證、資安防禦、檔名保留、軟刪除復原、HTTP API、Drive 存取區上傳與軟刪除、GAS vm 沙盒） | **15/15 全部通過** |
 
 ## 2. 雲端與 GitHub 資源綁定清單
 
@@ -23,16 +23,19 @@
 ```powershell
 node --test tests/*.test.js
 ```
-結果：`tests 14 | pass 14 | fail 0`（不依賴外部網路與真實系統安裝，採用可控 Mock 驗證邏輯）。
+結果：`tests 15 | pass 15 | fail 0`（單元/整合測試採用可控 Mock；另於本機實測 `http://127.0.0.1:3456/api/bootstrap` 確認成功偵測 `yt-dlp 2026.11.23` 與 `ffmpeg 9.1`）。
 
 ## 4. 使用者首次啟動與測試步驟
 
-### 啟動本機工作站（推薦先測這個 UI）
+### 啟動 / 關閉 / 重啟本機工作站（推薦先測這個 UI）
 1. 若電腦尚未安裝免費開源轉檔工具，請先於 PowerShell 執行：
    ```powershell
    winget install yt-dlp.yt-dlp Gyan.FFmpeg
    ```
-2. 雙擊專案根目錄的 `start-local.bat`（或執行 `node local-app/server.js`）即可啟動伺服器並開啟 `http://127.0.0.1:3456`。
+2. 本機批次管理檔案位於專案根目錄：
+   - **啟動**：雙擊 `start-local.bat`（自動刷新 Windows `PATH` 並開啟 `http://127.0.0.1:3456`）
+   - **關閉**：雙擊 `stop-local.bat`（安全檢查 Port `3456` 僅關閉 `node.exe`）
+   - **重啟**：雙擊 `restart-local.bat`（先關閉再重新啟動本機工作站）
 3. 瀏覽器開啟 `http://127.0.0.1:3456` 即可使用無廣告介面進行影片授權解析、MP4/MP3 下載（保留原片名）、檢視本機記錄檔 (`local-app/logs/yt22mp3-history.csv`) 與測試軟刪除/復原。
 
 ### 部署至 Google Apps Script (Cloud Hub)
