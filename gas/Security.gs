@@ -86,26 +86,35 @@ function parseYouTubeUrl_(rawUrl) {
     return { valid: false, videoId: '', canonicalUrl: '', error: '網址必須為文字格式' };
   }
   var trimmed = rawUrl.trim();
-  if (!trimmed || trimmed.length > 500) {
-    return { valid: false, videoId: '', canonicalUrl: '', error: '請輸入有效的 YouTube 網址' };
+  if (!trimmed || trimmed.length > 1000) {
+    return { valid: false, videoId: '', canonicalUrl: '', hadPlaylistParam: false, error: '請輸入有效的 YouTube 網址' };
   }
 
   var match = trimmed.match(/^(https?):\/\/([^\/?#]+)([^?#]*)(?:\?([^#]*))?/i);
   if (!match) {
-    return { valid: false, videoId: '', canonicalUrl: '', error: '網址格式不正確' };
+    return { valid: false, videoId: '', canonicalUrl: '', hadPlaylistParam: false, error: '網址格式不正確' };
   }
 
   var host = match[2].toLowerCase().replace(/:\d+$/, '');
   if (!ALLOWED_YOUTUBE_HOSTS_[host]) {
-    return { valid: false, videoId: '', canonicalUrl: '', error: '僅允許官方 YouTube 網域' };
+    return { valid: false, videoId: '', canonicalUrl: '', hadPlaylistParam: false, error: '僅允許官方 YouTube 網域' };
   }
 
   var pathname = match[3] || '';
   var query = match[4] || '';
+  var hadPlaylistParam = /(?:^|&)(?:list|index|start_radio)=/i.test(query);
   var videoId = '';
 
   if (host === 'youtu.be') {
     videoId = pathname.replace(/^\/+/, '').split('/')[0] || '';
+  } else if (pathname === '/playlist') {
+    return {
+      valid: false,
+      videoId: '',
+      canonicalUrl: '',
+      hadPlaylistParam: true,
+      error: '偵測到純播放清單網址 (不含單一影片 v= 參數)，請點開清單內任一影片後再複製網址'
+    };
   } else if (pathname === '/watch') {
     var pairs = query.split('&');
     for (var i = 0; i < pairs.length; i++) {
@@ -125,13 +134,14 @@ function parseYouTubeUrl_(rawUrl) {
   }
 
   if (!VIDEO_ID_REGEX_.test(videoId)) {
-    return { valid: false, videoId: '', canonicalUrl: '', error: '無法解析有效的 11 碼 YouTube 影片 ID' };
+    return { valid: false, videoId: '', canonicalUrl: '', hadPlaylistParam: hadPlaylistParam, error: '無法解析有效的 11 碼 YouTube 影片 ID' };
   }
 
   return {
     valid: true,
     videoId: videoId,
     canonicalUrl: 'https://www.youtube.com/watch?v=' + videoId,
+    hadPlaylistParam: hadPlaylistParam,
     error: ''
   };
 }

@@ -113,12 +113,24 @@ test('formatTaipeiDateTime converts UTC ISO strings to Asia/Taipei (UTC+8)', () 
   assert.equal(formatTaipeiDateTime('2026-12-03T20:10:00.000Z'), '2026-12-04 04:10:00');
 });
 
+test('parseYouTubeUrl strips &list= playlist params and rejects bare playlist URLs', () => {
+  const withList = parseYouTubeUrl('https://www.youtube.com/watch?v=YovF-DzZlw0&list=PLhU6qTo5tQeXVBd-5yxOEWO5xC-Mt7ji5&index=2');
+  assert.equal(withList.valid, true);
+  assert.equal(withList.videoId, 'YovF-DzZlw0');
+  assert.equal(withList.canonicalUrl, 'https://www.youtube.com/watch?v=YovF-DzZlw0');
+  assert.equal(withList.hadPlaylistParam, true);
+
+  const barePlaylist = parseYouTubeUrl('https://www.youtube.com/playlist?list=PLhU6qTo5tQeXVBd-5yxOEWO5xC-Mt7ji5');
+  assert.equal(barePlaylist.valid, false);
+  assert.equal(barePlaylist.hadPlaylistParam, true);
+});
+
 test('toTraditionalChinese converts Simplified Chinese titles & music phrases accurately', () => {
-  const input = '【2026抖音热歌】2026 十一月 热门歌曲爆火 💖 社交媒体刷屏神曲 🎧 那些直击人心的歌 🎶 杨天一 - 没能成为你的白马，承桓 - 座位，次次陷落，爱错 - 胡睿';
+  const input = '【2026抖音热歌】2026 十一月 热门歌曲爆火 💖 社交媒体刷屏神曲 🎧 那些直击人心的歌 🎶 杨天一 - 没能成为你的白马，承桓 - 座位，次次陷落，爱错 - 胡睿 | 周杰倫';
   const converted = toTraditionalChinese(input);
   assert.equal(
     converted,
-    '【2026抖音熱歌】2026 十一月 熱門歌曲爆火 💖 社交媒體刷屏神曲 🎧 那些直擊人心的歌 🎶 楊天一 - 沒能成為你的白馬，承桓 - 座位，次次陷落，愛錯 - 胡睿'
+    '【2026抖音熱歌】2026 十一月 熱門歌曲爆火 💖 社交媒體刷屏神曲 🎧 那些直擊人心的歌 🎶 楊天一 - 沒能成為你的白馬，承桓 - 座位，次次陷落，愛錯 - 胡睿 | 周杰倫'
   );
   assert.equal(
     buildCategorizedFilename('周榜热门音乐合集', '国语流行', 'dQw4w9WgXcQ'),

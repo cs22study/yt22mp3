@@ -43,32 +43,42 @@
       return { valid: false, videoId: '', canonicalUrl: '', error: '網址必須為文字格式' };
     }
     var trimmed = rawUrl.trim();
-    if (!trimmed || trimmed.length > 500) {
-      return { valid: false, videoId: '', canonicalUrl: '', error: '請輸入有效的 YouTube 網址' };
+    if (!trimmed || trimmed.length > 1000) {
+      return { valid: false, videoId: '', canonicalUrl: '', hadPlaylistParam: false, error: '請輸入有效的 YouTube 網址' };
     }
 
     var parsed;
     try {
       parsed = new URL(trimmed);
     } catch (_e) {
-      return { valid: false, videoId: '', canonicalUrl: '', error: '網址格式不正確' };
+      return { valid: false, videoId: '', canonicalUrl: '', hadPlaylistParam: false, error: '網址格式不正確' };
     }
 
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-      return { valid: false, videoId: '', canonicalUrl: '', error: '僅支援 http 或 https 協定' };
+      return { valid: false, videoId: '', canonicalUrl: '', hadPlaylistParam: false, error: '僅支援 http 或 https 協定' };
     }
 
     var hostname = parsed.hostname.toLowerCase();
     if (!ALLOWED_YOUTUBE_HOSTS.has(hostname)) {
-      return { valid: false, videoId: '', canonicalUrl: '', error: '僅允許官方 YouTube 網域' };
+      return { valid: false, videoId: '', canonicalUrl: '', hadPlaylistParam: false, error: '僅允許官方 YouTube 網域' };
     }
 
+    var hadPlaylistParam = parsed.searchParams.has('list') || parsed.searchParams.has('index') || parsed.searchParams.has('start_radio');
     var videoId = '';
     if (hostname === 'youtu.be') {
       var shortSeg = parsed.pathname.replace(/^\/+/, '').split('/')[0] || '';
       videoId = shortSeg;
     } else {
       var pathname = parsed.pathname;
+      if (pathname === '/playlist') {
+        return {
+          valid: false,
+          videoId: '',
+          canonicalUrl: '',
+          hadPlaylistParam: true,
+          error: '偵測到純播放清單網址 (不含單一影片 v= 參數)，請點開清單內任一影片後再複製網址'
+        };
+      }
       if (pathname === '/watch') {
         videoId = parsed.searchParams.get('v') || '';
       } else if (pathname.startsWith('/shorts/') || pathname.startsWith('/embed/') || pathname.startsWith('/live/')) {
@@ -78,13 +88,14 @@
     }
 
     if (!VIDEO_ID_REGEX.test(videoId)) {
-      return { valid: false, videoId: '', canonicalUrl: '', error: '無法解析有效的 11 碼 YouTube 影片 ID' };
+      return { valid: false, videoId: '', canonicalUrl: '', hadPlaylistParam: hadPlaylistParam, error: '無法解析有效的 11 碼 YouTube 影片 ID' };
     }
 
     return {
       valid: true,
       videoId: videoId,
       canonicalUrl: 'https://www.youtube.com/watch?v=' + videoId,
+      hadPlaylistParam: hadPlaylistParam,
       error: ''
     };
   }

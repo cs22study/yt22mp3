@@ -384,4 +384,10 @@ test('GAS Storage formats timestamps in Asia/Taipei and honors custom categorize
   });
   assert.equal(added.sanitizedFilename, '[韓語流行] 熱門歌曲精選.mp3');
   assert.match(added.createdAt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
+
+  const listParsed = sandbox.parseYouTubeUrl_('https://www.youtube.com/watch?v=YovF-DzZlw0&list=PLhU6qTo5tQeXVBd-5yxOEWO5xC-Mt7ji5');
+  assert.equal(listParsed.valid, true);
+  assert.equal(listParsed.videoId, 'YovF-DzZlw0');
+  assert.equal(listParsed.canonicalUrl, 'https://www.youtube.com/watch?v=YovF-DzZlw0');
+  assert.equal(listParsed.hadPlaylistParam, true);
 });

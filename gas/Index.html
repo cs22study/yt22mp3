@@ -279,12 +279,19 @@
               <button id="resetNameBtn" class="btn-secondary btn-sm" type="button">重設為分類 + 原片名</button>
             </div>
           </div>
-          <label style="display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:0.86rem;">
-            <input id="autoUploadDriveCheck" type="checkbox" checked />
-            <span>轉檔完成後若檔案小於 25MB，自動依上述檔名上傳至 Drive「檔案存取區」</span>
-          </label>
+          <div style="margin-top:10px; padding:10px 12px; border-radius:10px; background:#0d1324; border:1px solid var(--border);">
+            <div style="font-size:0.84rem; color:#7dd3fc; font-weight:700; margin-bottom:6px;">下載前雲端同步選項（可自由勾選）：</div>
+            <label style="display:flex; align-items:center; gap:8px; color:var(--muted); font-size:0.86rem;">
+              <input id="syncSheetsCheck" type="checkbox" checked />
+              <span>同步記錄任務至 Google Sheets 雲端紀錄</span>
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; margin-top:6px; color:var(--muted); font-size:0.86rem;">
+              <input id="autoUploadDriveCheck" type="checkbox" />
+              <span><strong>同步上傳雲端</strong>：轉檔完成後自動依上述檔名上傳至 Drive「檔案存取區」（限 25MB 內）</span>
+            </label>
+          </div>
           <div class="row" style="margin-top:12px;">
-            <button id="localBridgeBtn" class="btn-success" type="button">Step 3：開始下載 / 轉檔並同步雲端</button>
+            <button id="localBridgeBtn" class="btn-success" type="button">Step 3：開始下載 / 轉檔</button>
             <button id="saveSheetBtn" class="btn-secondary" type="button">僅登記任務至 Google Sheets</button>
           </div>
         </div>
@@ -903,7 +910,47 @@
         customFilenameInput.value = buildDefaultDisplayName();
       });
 
+      function normalizeYouTubeInputField() {
+        var input = document.getElementById('urlInput');
+        var raw = (input.value || '').trim();
+        if (!raw) return;
+        try {
+          var u = new URL(raw);
+          var host = u.hostname.toLowerCase();
+          var hadList = u.searchParams.has('list') || u.searchParams.has('index') || u.searchParams.has('start_radio');
+          var vid = '';
+          if (host === 'youtu.be') {
+            vid = u.pathname.replace(/^\/+/, '').split('/')[0] || '';
+          } else if (u.pathname === '/watch') {
+            vid = u.searchParams.get('v') || '';
+          } else if (u.pathname.indexOf('/shorts/') === 0 || u.pathname.indexOf('/embed/') === 0 || u.pathname.indexOf('/live/') === 0) {
+            vid = u.pathname.split('/').filter(Boolean)[1] || '';
+          }
+          if (/^[A-Za-z0-9_-]{11}$/.test(vid) && hadList) {
+            input.value = 'https://www.youtube.com/watch?v=' + vid;
+            showMsg(mainBanner, 'info', '已自動移除播放清單參數 (&list=...)，鎖定單一影片位置：' + input.value);
+          }
+        } catch (_e) {}
+      }
+
+      document.getElementById('urlInput').addEventListener('paste', function () {
+        setTimeout(normalizeYouTubeInputField, 20);
+      });
+      document.getElementById('urlInput').addEventListener('change', normalizeYouTubeInputField);
+
+      var autoUploadDriveCheck = document.getElementById('autoUploadDriveCheck');
+      var syncSheetsCheck = document.getElementById('syncSheetsCheck');
+      function updateStep3BtnLabel() {
+        var btn = document.getElementById('localBridgeBtn');
+        btn.textContent = autoUploadDriveCheck.checked
+          ? 'Step 3：開始下載 / 轉檔並同步上傳雲端'
+          : 'Step 3：開始下載 / 轉檔至本機';
+      }
+      autoUploadDriveCheck.addEventListener('change', updateStep3BtnLabel);
+      updateStep3BtnLabel();
+
       document.getElementById('inspectBtn').addEventListener('click', async function () {
+        normalizeYouTubeInputField();
         var url = document.getElementById('urlInput').value;
         try {
           showMsg(mainBanner, 'info', '正在解析影片資訊與保留檔名...');
@@ -1008,27 +1055,35 @@
                 completeActions.classList.add('visible');
 
                 var driveFileId = '';
-                if (document.getElementById('autoUploadDriveCheck').checked && job.record.fileSizeBytes <= 25 * 1024 * 1024) {
-                  progressPhase.textContent = '正在同步上傳至 Drive「檔案存取區」...';
-                  var upRes = await uploadLocalRecordToDrive(job.record, customFilenameInput.value.trim());
-                  driveFileId = upRes.fileId || '';
+                var cloudNote = '';
+                if (autoUploadDriveCheck.checked) {
+                  if (job.record.fileSizeBytes <= 25 * 1024 * 1024) {
+                    progressPhase.textContent = '正在同步上傳至 Drive「檔案存取區」...';
+                    var upRes = await uploadLocalRecordToDrive(job.record, customFilenameInput.value.trim());
+                    driveFileId = upRes.fileId || '';
+                    cloudNote = '（已同步上傳雲端 Drive）';
+                  } else {
+                    cloudNote = '（檔案超過 25MB，僅儲存於本機，未自動上傳 Drive）';
+                  }
                 }
-                await gasCall('appendTaskLog', state.sessionToken, {
-                  url: state.inspected.canonicalUrl,
-                  videoId: state.inspected.videoId,
-                  title: state.inspected.title,
-                  sanitizedFilename: job.record.sanitizedFilename,
-                  format: document.getElementById('formatSelect').value,
-                  quality: document.getElementById('qualitySelect').value,
-                  licenseCode: job.record.licenseCode,
-                  status: driveFileId ? 'synced_drive' : 'completed_local',
-                  driveFileId: driveFileId,
-                  localPath: job.record.filePath
-                });
-                progressPhase.textContent = '全部完成' + (driveFileId ? '（已同步 Drive 檔案存取區）' : '') + '！';
+                if (syncSheetsCheck.checked) {
+                  await gasCall('appendTaskLog', state.sessionToken, {
+                    url: state.inspected.canonicalUrl,
+                    videoId: state.inspected.videoId,
+                    title: state.inspected.title,
+                    sanitizedFilename: job.record.sanitizedFilename,
+                    format: document.getElementById('formatSelect').value,
+                    quality: document.getElementById('qualitySelect').value,
+                    licenseCode: job.record.licenseCode,
+                    status: driveFileId ? 'synced_drive' : 'completed_local',
+                    driveFileId: driveFileId,
+                    localPath: job.record.filePath
+                  });
+                }
+                progressPhase.textContent = '全部完成' + cloudNote + '！';
                 btn.disabled = false;
                 setStepper(4);
-                showMsg(mainBanner, 'ok', 'Step 3 完成：' + job.record.sanitizedFilename);
+                showMsg(mainBanner, 'ok', 'Step 3 完成：' + job.record.sanitizedFilename + cloudNote);
                 await Promise.all([refreshLogs(), refreshDriveFiles()]);
               } else if (job.status === 'failed' || job.status === 'cancelled') {
                 stopPolling();

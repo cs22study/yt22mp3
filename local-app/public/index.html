@@ -302,7 +302,11 @@
               <button id="resetNameBtn" class="btn-secondary btn-sm" type="button">重設為分類 + 原片名</button>
             </div>
           </div>
-          <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+          <label class="toggle-row" style="margin-top:10px;">
+            <input id="syncCloudCheckbox" type="checkbox" />
+            <span><strong>同步上傳雲端</strong>：完成後顯示一鍵前往 GAS Cloud Hub 上傳至 Drive「檔案存取區」</span>
+          </label>
+          <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
             <button id="downloadBtn" class="btn-step2" type="button">Step 2：開始下載 / 轉檔至本機</button>
           </div>
         </div>
@@ -335,6 +339,7 @@
             <button id="openFolderDoneBtn" class="btn-step1" type="button">📂 開啟檔案所在位置</button>
             <button id="playNativeDoneBtn" class="btn-step2" type="button">▶ 本機播放器開啟</button>
             <button id="playWebDoneBtn" class="btn-secondary" type="button">🎧 網頁內建播放</button>
+            <a id="openGasSyncLink" class="btn-amber" href="https://script.google.com/macros/s/AKfycbweQBnnjppvetqE5ixZCtuhjFRvkr86ot9vEOkFuAc2d0SR9fyIcIF9ySE33e-6Sxby/exec" target="_blank" rel="noopener noreferrer" style="display:none; text-decoration:none; border-radius:10px; padding:10px 16px; font-weight:700;">☁️ 前往雲端上傳至 Drive</a>
           </div>
         </div>
       </div>
@@ -728,9 +733,23 @@
         }
       }
 
+      function cleanUrlInputIfPlaylist() {
+        var check = V.parseYouTubeUrl(urlInput.value);
+        if (check.valid && check.hadPlaylistParam) {
+          urlInput.value = check.canonicalUrl;
+          showBanner('info', '已自動移除播放清單參數 (&list=...)，鎖定單一影片網址：' + check.canonicalUrl);
+        }
+        return check;
+      }
+
+      urlInput.addEventListener('paste', function () {
+        setTimeout(cleanUrlInputIfPlaylist, 20);
+      });
+      urlInput.addEventListener('change', cleanUrlInputIfPlaylist);
+
       async function handleInspect() {
         hideBanner();
-        var check = V.parseYouTubeUrl(urlInput.value);
+        var check = cleanUrlInputIfPlaylist();
         if (!check.valid) {
           showBanner('error', check.error);
           return;
@@ -791,6 +810,12 @@
                 downloadBtn.disabled = false;
                 state.lastCompletedRecord = job.record;
                 completedFileLabel.textContent = '儲存路徑：' + job.record.filePath;
+                var gasLink = document.getElementById('openGasSyncLink');
+                if (document.getElementById('syncCloudCheckbox').checked) {
+                  gasLink.style.display = 'inline-block';
+                } else {
+                  gasLink.style.display = 'none';
+                }
                 completeActions.classList.add('visible');
                 setStepper(3);
                 showBanner('ok', 'Step 2 完成！已儲存為：' + job.record.sanitizedFilename);
