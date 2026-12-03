@@ -298,6 +298,9 @@ function assertWhitelistedResourceId_(propertyKey, providedId, label) {
   return lockedId;
 }
 
+var DEFAULT_HUB_FOLDER_ID_ = '1tDRFvA7Jwwu14PE7HMet_BFWKQdQHmWD';
+var DEFAULT_UPLOAD_FOLDER_ID_ = '1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg';
+
 /**
  * Admin helper: run once from Apps Script Editor to configure cloud secrets safely.
  * Never commit real credentials to Git.
@@ -313,9 +316,46 @@ function initializeSecurityProperties(rawPasscode, allowedEmailsCsv, spreadsheet
     AUTH_PASSCODE_SALT: salt,
     AUTH_PASSCODE_HASH: hash,
     ALLOWED_USER_EMAILS: String(allowedEmailsCsv || '').trim(),
+    ALLOWED_HUB_FOLDER_ID: DEFAULT_HUB_FOLDER_ID_,
     ALLOWED_SPREADSHEET_ID: String(spreadsheetId || '').trim(),
-    ALLOWED_DRIVE_FOLDER_ID: String(driveFolderId || '').trim(),
+    ALLOWED_DRIVE_FOLDER_ID: String(driveFolderId || DEFAULT_UPLOAD_FOLDER_ID_).trim(),
     YOUTUBE_API_KEY: String(youtubeApiKey || '').trim()
   });
   return { ok: true, message: 'Security properties updated.' };
+}
+
+/**
+ * One-step cloud initializer: locates or creates the database Google Sheet inside
+ * the locked Hub Drive folder (1tDRFvA7Jwwu14PE7HMet_BFWKQdQHmWD) and locks the
+ * device upload folder (1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg).
+ */
+function bootstrapCloudEnvironment(rawPasscode, allowedEmailsCsv, youtubeApiKey) {
+  var hubFolder = DriveApp.getFolderById(DEFAULT_HUB_FOLDER_ID_);
+  var dbTitle = 'yt22mp3_轉檔資料庫';
+  var sheetId = '';
+  var existing = hubFolder.getFilesByName(dbTitle);
+  while (existing.hasNext()) {
+    var f = existing.next();
+    if (f.getMimeType() === MimeType.GOOGLE_SHEETS && !f.isTrashed()) {
+      sheetId = f.getId();
+      break;
+    }
+  }
+  if (!sheetId) {
+    var ss = SpreadsheetApp.create(dbTitle);
+    sheetId = ss.getId();
+    var ssFile = DriveApp.getFileById(sheetId);
+    ssFile.moveTo(hubFolder);
+  }
+  var result = initializeSecurityProperties(
+    rawPasscode,
+    allowedEmailsCsv,
+    sheetId,
+    DEFAULT_UPLOAD_FOLDER_ID_,
+    youtubeApiKey
+  );
+  result.spreadsheetId = sheetId;
+  result.hubFolderId = DEFAULT_HUB_FOLDER_ID_;
+  result.uploadFolderId = DEFAULT_UPLOAD_FOLDER_ID_;
+  return result;
 }

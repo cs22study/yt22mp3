@@ -182,12 +182,19 @@ test('Local HTTP Server enforces CSRF/Origin/Token security and full CC download
     assert.equal(okRes.json.record.sanitizedFilename, 'CC 森林白噪音 _測試_.mp3');
     const recordId = okRes.json.record.recordId;
 
-    // 7. File download endpoint works
+    // 7. File download & base64 bridge endpoints work
     const fileRes = await httpRequest(info.port, 'GET', `/api/file/${recordId}`, {
       'X-YT22-Token': info.token
     });
     assert.equal(fileRes.status, 200);
     assert.equal(fileRes.raw, 'MOCK_MEDIA_CONTENT');
+
+    const b64Res = await httpRequest(info.port, 'GET', `/api/file-base64/${recordId}`, {
+      'X-YT22-Token': info.token
+    });
+    assert.equal(b64Res.status, 200);
+    assert.equal(b64Res.json.filename, 'CC 森林白噪音 _測試_.mp3');
+    assert.equal(Buffer.from(b64Res.json.base64Data, 'base64').toString('utf8'), 'MOCK_MEDIA_CONTENT');
 
     // 8. Soft delete & restore via HTTP API
     const delRes = await httpRequest(info.port, 'POST', '/api/soft-delete', {

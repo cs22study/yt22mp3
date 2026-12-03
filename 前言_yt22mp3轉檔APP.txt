@@ -3,6 +3,14 @@ yt22mp3轉檔APP - Hub-and-Spoke 開發指令】
 你好，我是專案負責人。本專案為「yt22mp3轉檔APP」，採用 Hub-and-Spoke 架構開發。
 本地專案路徑：D:\志松資料\GAS程式AI運用小松資料區cs22study\yt22mp3轉檔APP
 
+GitHub Repo: https://github.com/cs22study/yt22mp3
+
+google 雲端資料夾存放 gas檔案與試算表位置: GAS程式AI運用小松資料區cs22study\yt22mp3轉檔APP
+https://drive.google.com/drive/folders/1tDRFvA7Jwwu14PE7HMet_BFWKQdQHmWD?usp=drive_link
+
+google 雲端資料夾存放 設備端使用APP上傳檔案位置: GAS程式AI運用小松資料區cs22study\yt22mp3轉檔APP\檔案存取區
+https://drive.google.com/drive/folders/1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg?usp=drive_link
+
 
 請嚴格遵守本專案的 5 大系統開發原則：
 1. 所有程式碼皆由你自行撰寫並執行完整自動化測試驗證。

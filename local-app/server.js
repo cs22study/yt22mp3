@@ -221,6 +221,30 @@ function createApp(options = {}) {
         return;
       }
 
+      if (req.method === 'GET' && pathname.startsWith('/api/file-base64/')) {
+        const recordId = pathname.slice('/api/file-base64/'.length);
+        const record = storage.getRecordById(recordId);
+        if (!record || record.isDeleted || !record.filePath || !fs.existsSync(record.filePath)) {
+          sendJson(res, 404, { ok: false, error: '找不到可讀取的本機檔案' });
+          return;
+        }
+        const safePath = resolveInsideDir(storage.downloadsDir, path.basename(record.filePath));
+        const stat = fs.statSync(safePath);
+        if (stat.size > 25 * 1024 * 1024) {
+          sendJson(res, 413, { ok: false, error: '檔案超過 25MB，請直接手動拖曳上傳至 Google Drive 檔案存取區' });
+          return;
+        }
+        const buf = fs.readFileSync(safePath);
+        sendJson(res, 200, {
+          ok: true,
+          filename: record.sanitizedFilename || path.basename(safePath),
+          ext: record.format,
+          sizeBytes: stat.size,
+          base64Data: buf.toString('base64')
+        });
+        return;
+      }
+
       if (req.method === 'POST' && pathname === '/api/inspect') {
         const body = await readJsonBody(req);
         const parsed = parseYouTubeUrl(body.url);

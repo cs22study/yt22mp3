@@ -190,3 +190,112 @@ function exportLogsToDriveCsv(sessionToken) {
     url: file.getUrl()
   };
 }
+
+var ALLOWED_UPLOAD_MIME_ = {
+  mp4: 'video/mp4',
+  mp3: 'audio/mpeg',
+  csv: 'text/csv',
+  txt: 'text/plain'
+};
+
+/**
+ * Upload a device-converted MP4/MP3 (or log file) to the locked Drive folder
+ * (檔案存取區: 1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg) via base64 payload (<= 25MB).
+ */
+function uploadMediaToDriveFolder(sessionToken, payload) {
+  var userEmail = assertAuthorizedSession_(sessionToken);
+  if (!payload || typeof payload !== 'object') {
+    throw new Error('無效的上傳資料');
+  }
+
+  var ext = String(payload.ext || '').toLowerCase().replace(/^\./, '');
+  var mimeType = ALLOWED_UPLOAD_MIME_[ext];
+  if (!mimeType) {
+    throw new Error('僅允許上傳 mp4, mp3, csv 或 txt 檔案');
+  }
+
+  var base64Data = String(payload.base64Data || '');
+  if (!base64Data || base64Data.length > 35 * 1024 * 1024) {
+    throw new Error('檔案超過 Google Apps Script 單次上傳限制 (約 25MB)');
+  }
+
+  var rawName = String(payload.filename || 'yt22mp3_upload').replace(/\.[^.]+$/, '');
+  var safeName = sanitizeFilename_(rawName, payload.videoId || '') + '.' + ext;
+
+  var bytes = Utilities.base64Decode(base64Data);
+  var blob = Utilities.newBlob(bytes, mimeType, safeName);
+  var folderId = assertWhitelistedResourceId_('ALLOWED_DRIVE_FOLDER_ID', '', 'Google Drive 檔案存取區');
+  var folder = DriveApp.getFolderById(folderId);
+  var file = folder.createFile(blob);
+
+  return {
+    ok: true,
+    fileId: file.getId(),
+    fileName: file.getName(),
+    url: file.getUrl(),
+    sizeBytes: bytes.length,
+    uploadedBy: userEmail
+  };
+}
+
+/**
+ * List files stored in the locked Drive upload folder (檔案存取區).
+ */
+function listDriveAccessFiles(sessionToken, includeTrashed) {
+  assertAuthorizedSession_(sessionToken);
+  var folderId = assertWhitelistedResourceId_('ALLOWED_DRIVE_FOLDER_ID', '', 'Google Drive 檔案存取區');
+  var folder = DriveApp.getFolderById(folderId);
+  var iter = folder.getFiles();
+  var files = [];
+
+  while (iter.hasNext()) {
+    var f = iter.next();
+    var trashed = f.isTrashed();
+    if (!includeTrashed && trashed) continue;
+    files.push({
+      fileId: f.getId(),
+      name: f.getName(),
+      mimeType: f.getMimeType(),
+      sizeBytes: f.getSize(),
+      url: f.getUrl(),
+      updatedAt: f.getLastUpdated().toISOString(),
+      isTrashed: trashed
+    });
+  }
+
+  files.sort(function (a, b) {
+    return a.updatedAt < b.updatedAt ? 1 : -1;
+  });
+
+  return { ok: true, folderId: folderId, items: files };
+}
+
+function setDriveFileTrashed_(sessionToken, fileId, shouldTrash) {
+  assertAuthorizedSession_(sessionToken);
+  if (!fileId || typeof fileId !== 'string') {
+    throw new Error('缺少 fileId');
+  }
+  var folderId = assertWhitelistedResourceId_('ALLOWED_DRIVE_FOLDER_ID', '', 'Google Drive 檔案存取區');
+  var file = DriveApp.getFileById(fileId);
+  var parents = file.getParents();
+  var belongsToLockedFolder = false;
+  while (parents.hasNext()) {
+    if (parents.next().getId() === folderId) {
+      belongsToLockedFolder = true;
+      break;
+    }
+  }
+  if (!belongsToLockedFolder) {
+    throw new Error('檔案不屬於白名單檔案存取區資料夾，已拒絕異動。');
+  }
+  file.setTrashed(Boolean(shouldTrash));
+  return { ok: true, fileId: fileId, isTrashed: Boolean(shouldTrash) };
+}
+
+function softDeleteDriveFile(sessionToken, fileId) {
+  return setDriveFileTrashed_(sessionToken, fileId, true);
+}
+
+function restoreDriveFile(sessionToken, fileId) {
+  return setDriveFileTrashed_(sessionToken, fileId, false);
+}

@@ -122,6 +122,39 @@
           <input id="localUrlInput" type="text" value="http://127.0.0.1:3456" style="flex:1 1 200px;" />
           <input id="localTokenInput" type="password" placeholder="貼上本機 X-YT22-Token" style="flex:1 1 240px;" />
         </div>
+        <label style="display:flex; align-items:center; gap:8px; margin-top:10px; color:var(--muted); font-size:0.86rem;">
+          <input id="autoUploadDriveCheck" type="checkbox" checked />
+          <span>轉檔完成後若檔案小於 25MB，自動同步上傳至 Drive「檔案存取區」</span>
+        </label>
+      </section>
+
+      <section class="card">
+        <div class="row" style="justify-content:space-between; margin-bottom:10px;">
+          <h2 class="card-title" style="margin:0;">3. 設備端檔案上傳 &amp; Drive「檔案存取區」</h2>
+          <div class="row">
+            <button id="driveActiveBtn" class="btn-primary" type="button">存取區檔案</button>
+            <button id="driveTrashBtn" class="btn-secondary" type="button">Drive 資源回收桶</button>
+            <button id="refreshDriveBtn" class="btn-secondary" type="button">重新整理</button>
+          </div>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <input id="deviceFileInput" type="file" accept=".mp4,.mp3,.csv,.txt" style="flex:1 1 260px;" />
+          <button id="deviceUploadBtn" class="btn-success" type="button">上傳至檔案存取區 (≤25MB)</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>檔名</th>
+                <th>大小</th>
+                <th>更新時間</th>
+                <th>狀態</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="driveFilesBody"></tbody>
+          </table>
+        </div>
       </section>
 
       <section class="card">
@@ -160,7 +193,8 @@
       var state = {
         sessionToken: '',
         inspected: null,
-        showTrash: false
+        showTrash: false,
+        showDriveTrash: false
       };
 
       var loginCard = document.getElementById('loginCard');
@@ -171,6 +205,7 @@
       var mainBanner = document.getElementById('mainBanner');
       var previewArea = document.getElementById('previewArea');
       var sheetBody = document.getElementById('sheetBody');
+      var driveFilesBody = document.getElementById('driveFilesBody');
 
       function showMsg(el, type, msg) {
         el.className = 'banner visible ' + type;
@@ -245,6 +280,66 @@
         renderRows(res.items);
       }
 
+      function renderDriveFiles(items) {
+        driveFilesBody.textContent = '';
+        var filtered = (items || []).filter(function (x) {
+          return state.showDriveTrash ? x.isTrashed : !x.isTrashed;
+        });
+        if (filtered.length === 0) {
+          var tr = document.createElement('tr');
+          var td = document.createElement('td');
+          td.colSpan = 5;
+          td.textContent = state.showDriveTrash ? 'Drive 資源回收桶為空。' : '檔案存取區目前無檔案。';
+          tr.appendChild(td);
+          driveFilesBody.appendChild(tr);
+          return;
+        }
+        filtered.forEach(function (file) {
+          var tr = document.createElement('tr');
+          var sizeMb = file.sizeBytes ? (file.sizeBytes / (1024 * 1024)).toFixed(2) + ' MB' : '0 MB';
+          [file.name, sizeMb, (file.updatedAt || '').slice(0, 19).replace('T', ' '), file.isTrashed ? '已軟刪除' : '可用'].forEach(function (txt) {
+            var td = document.createElement('td');
+            td.textContent = txt;
+            tr.appendChild(td);
+          });
+          var tdAct = document.createElement('td');
+          tdAct.className = 'row';
+          if (!file.isTrashed && file.url && /^https:\/\/drive\.google\.com\//.test(file.url)) {
+            var link = document.createElement('a');
+            link.href = file.url;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.textContent = '開啟';
+            link.style.color = '#7dd3fc';
+            tdAct.appendChild(link);
+          }
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = file.isTrashed ? 'btn-success' : 'btn-danger';
+          btn.textContent = file.isTrashed ? '復原' : '軟刪除';
+          btn.addEventListener('click', async function () {
+            try {
+              if (file.isTrashed) {
+                await gasCall('restoreDriveFile', state.sessionToken, file.fileId);
+              } else {
+                await gasCall('softDeleteDriveFile', state.sessionToken, file.fileId);
+              }
+              await refreshDriveFiles();
+            } catch (err) {
+              showMsg(mainBanner, 'error', err.message);
+            }
+          });
+          tdAct.appendChild(btn);
+          tr.appendChild(tdAct);
+          driveFilesBody.appendChild(tr);
+        });
+      }
+
+      async function refreshDriveFiles() {
+        var res = await gasCall('listDriveAccessFiles', state.sessionToken, true);
+        renderDriveFiles(res.items);
+      }
+
       document.getElementById('loginBtn').addEventListener('click', async function () {
         var pass = document.getElementById('passcodeInput').value;
         try {
@@ -259,6 +354,7 @@
           logoutBtn.classList.remove('hidden');
           document.getElementById('passcodeInput').value = '';
           await refreshLogs();
+          await refreshDriveFiles();
         } catch (err) {
           showMsg(loginBanner, 'error', err.message);
         }
@@ -343,6 +439,23 @@
           if (!resp.ok || !data.ok) {
             throw new Error(data.error || '本機執行失敗');
           }
+          var driveFileId = '';
+          if (document.getElementById('autoUploadDriveCheck').checked && data.record.fileSizeBytes <= 25 * 1024 * 1024) {
+            showMsg(mainBanner, 'info', '正在同步上傳檔案至 Drive「檔案存取區」...');
+            var b64Resp = await fetch(baseUrl + '/api/file-base64/' + encodeURIComponent(data.record.recordId), {
+              headers: { 'X-YT22-Token': token }
+            });
+            var b64Data = await b64Resp.json();
+            if (b64Resp.ok && b64Data.ok) {
+              var upRes = await gasCall('uploadMediaToDriveFolder', state.sessionToken, {
+                filename: b64Data.filename,
+                ext: b64Data.ext,
+                videoId: state.inspected.videoId,
+                base64Data: b64Data.base64Data
+              });
+              driveFileId = upRes.fileId || '';
+            }
+          }
           await gasCall('appendTaskLog', state.sessionToken, {
             url: state.inspected.canonicalUrl,
             videoId: state.inspected.videoId,
@@ -350,14 +463,59 @@
             format: document.getElementById('formatSelect').value,
             quality: document.getElementById('qualitySelect').value,
             licenseCode: data.record.licenseCode,
-            status: 'completed_local',
+            status: driveFileId ? 'synced_drive' : 'completed_local',
+            driveFileId: driveFileId,
             localPath: data.record.filePath
           });
-          showMsg(mainBanner, 'ok', '本機轉檔完成並已同步紀錄至 Google Sheets：' + data.record.sanitizedFilename);
+          showMsg(mainBanner, 'ok', '本機轉檔完成' + (driveFileId ? '並已上傳至 Drive 檔案存取區' : '') + '：' + data.record.sanitizedFilename);
           await refreshLogs();
+          await refreshDriveFiles();
         } catch (err) {
           showMsg(mainBanner, 'error', err.message);
         }
+      });
+
+      document.getElementById('deviceUploadBtn').addEventListener('click', function () {
+        var input = document.getElementById('deviceFileInput');
+        var file = input.files && input.files[0];
+        if (!file) {
+          showMsg(mainBanner, 'error', '請先選擇要上傳的 MP4 / MP3 / CSV 檔案');
+          return;
+        }
+        if (file.size > 25 * 1024 * 1024) {
+          showMsg(mainBanner, 'error', '檔案超過 25MB，超過 GAS 單次上傳限制');
+          return;
+        }
+        var ext = (file.name.split('.').pop() || '').toLowerCase();
+        var reader = new FileReader();
+        reader.onload = async function () {
+          try {
+            var resStr = String(reader.result || '');
+            var base64Data = resStr.indexOf(',') !== -1 ? resStr.split(',')[1] : resStr;
+            showMsg(mainBanner, 'info', '正在上傳至 Drive「檔案存取區」...');
+            var upRes = await gasCall('uploadMediaToDriveFolder', state.sessionToken, {
+              filename: file.name,
+              ext: ext,
+              base64Data: base64Data
+            });
+            showMsg(mainBanner, 'ok', '已成功上傳至檔案存取區：' + upRes.fileName);
+            input.value = '';
+            await refreshDriveFiles();
+          } catch (err) {
+            showMsg(mainBanner, 'error', err.message);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('refreshDriveBtn').addEventListener('click', refreshDriveFiles);
+      document.getElementById('driveActiveBtn').addEventListener('click', function () {
+        state.showDriveTrash = false;
+        refreshDriveFiles();
+      });
+      document.getElementById('driveTrashBtn').addEventListener('click', function () {
+        state.showDriveTrash = true;
+        refreshDriveFiles();
       });
 
       document.getElementById('backupDriveBtn').addEventListener('click', async function () {

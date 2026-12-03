@@ -62,6 +62,8 @@ function createGasSandbox(overrides = {}) {
         const buf = crypto.createHash('sha256').update(String(str), 'utf8').digest();
         return Array.from(buf).map((b) => (b > 127 ? b - 256 : b));
       },
+      base64Decode: (b64) => Buffer.from(String(b64), 'base64'),
+      newBlob: (bytes, mimeType, name) => ({ bytes, mimeType, name, getName: () => name }),
       getUuid: () => `uuid-${++uuidCounter}`,
       formatDate: () => '20261203_090000'
     },
@@ -83,6 +85,18 @@ function createGasSandbox(overrides = {}) {
       getEffectiveUser: () => ({ getEmail: () => overrides.effectiveEmail ?? 'owner@example.com' })
     },
     SpreadsheetApp: {
+      create: (title) => {
+        const createdId = 'CREATED_SHEET_999';
+        const f = {
+          id: createdId,
+          name: title,
+          mimeType: 'application/vnd.google-apps.spreadsheet',
+          parentId: 'root',
+          trashed: false
+        };
+        driveFiles.push(f);
+        return { getId: () => createdId };
+      },
       openById: (id) => {
         if (id !== scriptProps.ALLOWED_SPREADSHEET_ID) throw new Error('Forbidden Sheet ID');
         return {
@@ -92,22 +106,76 @@ function createGasSandbox(overrides = {}) {
       }
     },
     DriveApp: {
-      getFolderById: (id) => {
-        if (id !== scriptProps.ALLOWED_DRIVE_FOLDER_ID) throw new Error('Forbidden Folder ID');
+      getFileById: (fileId) => {
+        const found = driveFiles.find((f) => f.id === fileId);
+        if (!found) throw new Error('File not found: ' + fileId);
         return {
-          createFile: (name, content, mimeType) => {
-            const f = { id: `drive-${driveFiles.length + 1}`, name, content, mimeType };
-            driveFiles.push(f);
+          getId: () => found.id,
+          moveTo: (folder) => { found.parentId = folder.getId(); },
+          getParents: () => {
+            let sent = false;
             return {
-              getId: () => f.id,
-              getName: () => f.name,
-              getUrl: () => `https://drive.google.com/file/d/${f.id}/view`
+              hasNext: () => !sent,
+              next: () => { sent = true; return { getId: () => found.parentId }; }
             };
+          },
+          setTrashed: (flag) => { found.trashed = Boolean(flag); }
+        };
+      },
+      getFolderById: (id) => {
+        const allowed = new Set([
+          scriptProps.ALLOWED_DRIVE_FOLDER_ID,
+          scriptProps.ALLOWED_HUB_FOLDER_ID,
+          '1tDRFvA7Jwwu14PE7HMet_BFWKQdQHmWD',
+          '1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg'
+        ]);
+        if (!allowed.has(id)) throw new Error('Forbidden Folder ID');
+        const wrapFile = (f) => ({
+          getId: () => f.id,
+          getName: () => f.name,
+          getMimeType: () => f.mimeType,
+          getSize: () => (f.bytes ? f.bytes.length : String(f.content || '').length),
+          getUrl: () => `https://drive.google.com/file/d/${f.id}/view`,
+          getLastUpdated: () => f.updatedAt || new Date(),
+          isTrashed: () => Boolean(f.trashed)
+        });
+        return {
+          getId: () => id,
+          getFilesByName: (name) => {
+            const matches = driveFiles.filter((f) => f.parentId === id && f.name === name);
+            let idx = 0;
+            return {
+              hasNext: () => idx < matches.length,
+              next: () => wrapFile(matches[idx++])
+            };
+          },
+          getFiles: () => {
+            const matches = driveFiles.filter((f) => f.parentId === id);
+            let idx = 0;
+            return {
+              hasNext: () => idx < matches.length,
+              next: () => wrapFile(matches[idx++])
+            };
+          },
+          createFile: (nameOrBlob, content, mimeType) => {
+            const isBlob = typeof nameOrBlob === 'object' && nameOrBlob !== null;
+            const f = {
+              id: `drive-${driveFiles.length + 1}`,
+              parentId: id,
+              name: isBlob ? nameOrBlob.name : nameOrBlob,
+              content: isBlob ? '' : content,
+              bytes: isBlob ? nameOrBlob.bytes : null,
+              mimeType: isBlob ? nameOrBlob.mimeType : mimeType,
+              updatedAt: new Date(),
+              trashed: false
+            };
+            driveFiles.push(f);
+            return wrapFile(f);
           }
         };
       }
     },
-    MimeType: { CSV: 'text/csv' },
+    MimeType: { CSV: 'text/csv', GOOGLE_SHEETS: 'application/vnd.google-apps.spreadsheet' },
     YouTube: overrides.YouTube,
     UrlFetchApp: overrides.UrlFetchApp || {
       fetch: () => ({ getResponseCode: () => 404, getContentText: () => '{}' })
@@ -241,4 +309,42 @@ test('GAS Code inspectYouTubeVideo classifies CC license via Advanced YouTube Se
   assert.equal(res2.ok, true);
   assert.equal(res2.video.title, 'oEmbed Title');
   assert.equal(res2.video.licenseCode, 'unknown');
+});
+
+test('GAS bootstrapCloudEnvironment locks Hub/Upload folders and Drive upload supports soft-delete & restore', () => {
+  const { sandbox, scriptProps } = createGasSandbox();
+  const boot = sandbox.bootstrapCloudEnvironment('StrongPass!88', 'owner@example.com', '');
+  assert.equal(boot.ok, true);
+  assert.equal(boot.hubFolderId, '1tDRFvA7Jwwu14PE7HMet_BFWKQdQHmWD');
+  assert.equal(boot.uploadFolderId, '1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg');
+  assert.equal(scriptProps.ALLOWED_DRIVE_FOLDER_ID, '1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg');
+
+  const login = sandbox.verifyCloudPasscode('StrongPass!88');
+  assert.equal(login.ok, true);
+
+  // Reject disallowed file extension
+  assert.throws(() => sandbox.uploadMediaToDriveFolder(login.sessionToken, {
+    filename: 'malware.exe',
+    ext: 'exe',
+    base64Data: Buffer.from('bad').toString('base64')
+  }));
+
+  // Upload MP3 preserving sanitized original title
+  const uploaded = sandbox.uploadMediaToDriveFolder(login.sessionToken, {
+    filename: '海浪白噪音：放鬆音樂?.mp3',
+    ext: 'mp3',
+    base64Data: Buffer.from('FAKE_MP3_BYTES').toString('base64')
+  });
+  assert.equal(uploaded.ok, true);
+  assert.equal(uploaded.fileName, '海浪白噪音：放鬆音樂_.mp3');
+
+  const list1 = sandbox.listDriveAccessFiles(login.sessionToken, false);
+  assert.equal(list1.items.length, 1);
+
+  sandbox.softDeleteDriveFile(login.sessionToken, uploaded.fileId);
+  assert.equal(sandbox.listDriveAccessFiles(login.sessionToken, false).items.length, 0);
+  assert.equal(sandbox.listDriveAccessFiles(login.sessionToken, true).items[0].isTrashed, true);
+
+  sandbox.restoreDriveFile(login.sessionToken, uploaded.fileId);
+  assert.equal(sandbox.listDriveAccessFiles(login.sessionToken, false).items.length, 1);
 });
