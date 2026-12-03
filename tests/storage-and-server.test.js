@@ -399,3 +399,20 @@ test('resolveBinaryPath finds WinGet Packages executables even when PATH is stal
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('MediaEngine surfaces clear Traditional Chinese notice on YouTube anti-bot verification block', async () => {
+  const engine = new MediaEngine({
+    ytDlpBin: 'yt-dlp',
+    ffmpegBin: 'ffmpeg',
+    runner: async () => ({
+      code: 1,
+      stdout: '',
+      stderr: "ERROR: [youtube] YovF-DzZlw0: Sign in to confirm you're not a bot. This helps protect our community."
+    })
+  });
+
+  await assert.rejects(
+    () => engine.inspectVideo('https://www.youtube.com/watch?v=YovF-DzZlw0', 'YovF-DzZlw0'),
+    /機器人防護驗證/
+  );
+});

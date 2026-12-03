@@ -101,13 +101,26 @@ function parseProgressLine(line) {
   return null;
 }
 
+function formatYtDlpError(prefix, stderr) {
+  const raw = String(stderr || '').trim();
+  if (/sign in to confirm|not a bot/i.test(raw)) {
+    return `${prefix}: YouTube 觸發了機器人防護驗證（「Sign in to confirm you're not a bot」）。本工具不會繞過反機器人驗證，請稍候再試、在瀏覽器登入 YouTube 確認狀態後再重試，或改用其他影片。`;
+  }
+  return `${prefix}: ${raw.slice(0, 240) || '未知錯誤'}`;
+}
+
 function runProcess(binary, args, options = {}) {
   return new Promise((resolve, reject) => {
     const timeoutMs = options.timeoutMs || 45 * 60 * 1000;
     const child = spawn(binary, args, {
       shell: false,
       windowsHide: true,
-      env: options.env || process.env
+      env: {
+        ...process.env,
+        PYTHONUTF8: '1',
+        PYTHONIOENCODING: 'utf-8',
+        ...(options.env || {})
+      }
     });
 
     if (typeof options.onSpawn === 'function') {
@@ -236,7 +249,7 @@ class MediaEngine {
 
     const res = await this.runner(this.ytDlpBin, args, { timeoutMs: 45000 });
     if (res.code !== 0) {
-      throw new Error(`yt-dlp 無法讀取影片資訊: ${res.stderr.slice(0, 240) || '未知錯誤'}`);
+      throw new Error(formatYtDlpError('yt-dlp 無法讀取影片資訊', res.stderr));
     }
 
     let info;
@@ -323,7 +336,7 @@ class MediaEngine {
       }
     });
     if (res.code !== 0) {
-      throw new Error(`下載/轉檔失敗: ${res.stderr.slice(0, 300) || '未知錯誤'}`);
+      throw new Error(formatYtDlpError('下載/轉檔失敗', res.stderr));
     }
 
     if (!fs.existsSync(targetFilePath)) {
