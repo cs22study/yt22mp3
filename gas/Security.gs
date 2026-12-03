@@ -146,7 +146,8 @@ function sanitizeFilename_(title, fallbackId) {
 
   if (typeof title !== 'string') return fallback;
 
-  var cleaned = title
+  var normalizedTitle = typeof toTraditionalChinese_ === 'function' ? toTraditionalChinese_(title) : title;
+  var cleaned = normalizedTitle
     .replace(/[\u0000-\u001f\u007f]/g, '')
     .replace(/[<>:"/\\|?*]/g, '_')
     .replace(/\s+/g, ' ')

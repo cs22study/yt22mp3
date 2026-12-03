@@ -90,13 +90,18 @@ function inspectYouTubeVideo(sessionToken, rawUrl) {
       var oResp = UrlFetchApp.fetch(oembedUrl, { muteHttpExceptions: true });
       if (oResp.getResponseCode() === 200) {
         var oJson = JSON.parse(oResp.getContentText());
-        var title = String(oJson.title || ('youtube_' + videoId));
+        var title = typeof toTraditionalChinese_ === 'function'
+          ? toTraditionalChinese_(String(oJson.title || ('youtube_' + videoId)))
+          : String(oJson.title || ('youtube_' + videoId));
+        var channel = typeof toTraditionalChinese_ === 'function'
+          ? toTraditionalChinese_(String(oJson.author_name || '未知頻道'))
+          : String(oJson.author_name || '未知頻道');
         meta = {
           videoId: videoId,
           canonicalUrl: parsed.canonicalUrl,
           title: title,
           sanitizedTitle: sanitizeFilename_(title, videoId),
-          channelTitle: String(oJson.author_name || '未知頻道'),
+          channelTitle: channel,
           durationText: '需連接本機引擎或 YouTube API 取得',
           thumbnailUrl: String(oJson.thumbnail_url || ''),
           licenseCode: 'unknown',
@@ -120,7 +125,10 @@ function parseYouTubeApiItem_(item, videoId) {
   var snippet = item.snippet || {};
   var status = item.status || {};
   var contentDetails = item.contentDetails || {};
-  var title = String(snippet.title || ('youtube_' + videoId));
+  var rawTitle = String(snippet.title || ('youtube_' + videoId));
+  var title = typeof toTraditionalChinese_ === 'function' ? toTraditionalChinese_(rawTitle) : rawTitle;
+  var rawChannel = String(snippet.channelTitle || '未知頻道');
+  var channelTitle = typeof toTraditionalChinese_ === 'function' ? toTraditionalChinese_(rawChannel) : rawChannel;
   var license = String(status.license || 'youtube');
   var isCc = license === 'creativeCommon';
   var thumbs = snippet.thumbnails || {};
@@ -131,7 +139,7 @@ function parseYouTubeApiItem_(item, videoId) {
     canonicalUrl: 'https://www.youtube.com/watch?v=' + videoId,
     title: title,
     sanitizedTitle: sanitizeFilename_(title, videoId),
-    channelTitle: String(snippet.channelTitle || '未知頻道'),
+    channelTitle: channelTitle,
     durationText: String(contentDetails.duration || ''),
     thumbnailUrl: String(thumbObj.url || ''),
     licenseCode: isCc ? 'creativeCommon' : 'standard',

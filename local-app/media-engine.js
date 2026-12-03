@@ -3,7 +3,7 @@
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const { sanitizeFilename, classifyLicense } = require('../shared/validation');
+const { sanitizeFilename, toTraditionalChinese, classifyLicense } = require('../shared/validation');
 
 function findExecutableInDir(dir, exeNames) {
   for (const name of exeNames) {
@@ -246,7 +246,9 @@ class MediaEngine {
       throw new Error('yt-dlp 回傳的 JSON 格式異常');
     }
 
-    const title = String(info.title || `youtube_${videoId}`);
+    const rawTitle = String(info.title || `youtube_${videoId}`);
+    const title = toTraditionalChinese(rawTitle);
+    const channelTitle = toTraditionalChinese(String(info.uploader || info.channel || '未知頻道'));
     const licenseInfo = classifyLicense(info.license || '');
 
     return {
@@ -254,7 +256,7 @@ class MediaEngine {
       canonicalUrl,
       title,
       sanitizedTitle: sanitizeFilename(title, videoId),
-      channelTitle: String(info.uploader || info.channel || '未知頻道'),
+      channelTitle,
       durationSeconds: Number(info.duration || 0),
       durationText: formatDuration(info.duration),
       thumbnailUrl: String(info.thumbnail || ''),

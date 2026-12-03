@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const {
   parseYouTubeUrl,
   sanitizeFilename,
+  toTraditionalChinese,
   buildCategorizedFilename,
   formatTaipeiDateTime,
   escapeHtml,
@@ -110,4 +111,17 @@ test('buildCategorizedFilename prepends category tag without double prefixing', 
 test('formatTaipeiDateTime converts UTC ISO strings to Asia/Taipei (UTC+8)', () => {
   assert.equal(formatTaipeiDateTime('2026-12-03T05:58:05.000Z'), '2026-12-03 13:58:05');
   assert.equal(formatTaipeiDateTime('2026-12-03T20:10:00.000Z'), '2026-12-04 04:10:00');
+});
+
+test('toTraditionalChinese converts Simplified Chinese titles & music phrases accurately', () => {
+  const input = '【2026抖音热歌】2026 十一月 热门歌曲爆火 💖 社交媒体刷屏神曲 🎧 那些直击人心的歌 🎶 杨天一 - 没能成为你的白马，承桓 - 座位，次次陷落，爱错 - 胡睿';
+  const converted = toTraditionalChinese(input);
+  assert.equal(
+    converted,
+    '【2026抖音熱歌】2026 十一月 熱門歌曲爆火 💖 社交媒體刷屏神曲 🎧 那些直擊人心的歌 🎶 楊天一 - 沒能成為你的白馬，承桓 - 座位，次次陷落，愛錯 - 胡睿'
+  );
+  assert.equal(
+    buildCategorizedFilename('周榜热门音乐合集', '国语流行', 'dQw4w9WgXcQ'),
+    '[國語流行] 週榜熱門音樂合集'
+  );
 });

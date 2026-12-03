@@ -4,12 +4,19 @@
  */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) {
-    module.exports = factory();
+    module.exports = factory(require('./s2t'));
   } else {
-    root.YT22Validation = factory();
+    root.YT22Validation = factory(root.YT22S2T || null);
   }
-}(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (s2tLib) {
   'use strict';
+
+  function toTraditionalChinese(input) {
+    if (s2tLib && typeof s2tLib.toTraditionalChinese === 'function') {
+      return s2tLib.toTraditionalChinese(input);
+    }
+    return input === undefined || input === null ? '' : String(input);
+  }
 
   var ALLOWED_YOUTUBE_HOSTS = new Set([
     'youtube.com',
@@ -237,8 +244,8 @@
   ];
 
   function buildCategorizedFilename(title, category, fallbackId) {
-    var base = sanitizeFilename(title, fallbackId);
-    var cat = typeof category === 'string' ? category.trim() : '';
+    var base = sanitizeFilename(toTraditionalChinese(title), fallbackId);
+    var cat = typeof category === 'string' ? toTraditionalChinese(category.trim()) : '';
     if (!cat || cat === '無分類') {
       return base;
     }
@@ -277,6 +284,7 @@
     DEFAULT_CATEGORIES: DEFAULT_CATEGORIES,
     parseYouTubeUrl: parseYouTubeUrl,
     sanitizeFilename: sanitizeFilename,
+    toTraditionalChinese: toTraditionalChinese,
     buildCategorizedFilename: buildCategorizedFilename,
     formatTaipeiDateTime: formatTaipeiDateTime,
     escapeHtml: escapeHtml,

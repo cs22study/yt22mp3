@@ -127,17 +127,25 @@ function createApp(options = {}) {
       throw new Error('原生資料夾視窗僅支援 Windows 系統，請直接輸入資料夾路徑');
     }
     const script = [
+      '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8;',
       'Add-Type -AssemblyName System.Windows.Forms;',
       '$owner = New-Object System.Windows.Forms.Form;',
       '$owner.TopMost = $true;',
       '$owner.ShowInTaskbar = $false;',
-      '$owner.WindowState = [System.Windows.Forms.FormWindowState]::Minimized;',
-      '$dlg = New-Object System.Windows.Forms.FolderBrowserDialog;',
-      '$dlg.Description = "請選擇 yt22mp3 預設下載資料夾";',
-      '$dlg.ShowNewFolderButton = $true;',
-      'if ($env:YT22_INIT_DIR -and (Test-Path $env:YT22_INIT_DIR)) { $dlg.SelectedPath = $env:YT22_INIT_DIR }',
-      'if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $dlg.SelectedPath }',
-      '$owner.Dispose();'
+      '$owner.FormBorderStyle = [System.Windows.Forms.FormBorderStyle]::FixedToolWindow;',
+      '$owner.Opacity = 0;',
+      '$owner.Width = 1; $owner.Height = 1;',
+      '$owner.StartPosition = [System.Windows.Forms.FormStartPosition]::CenterScreen;',
+      '$owner.Show(); $owner.Activate();',
+      '$dlg = New-Object System.Windows.Forms.OpenFileDialog;',
+      '$dlg.Title = "請進入目標資料夾後按「開啟」確認選擇";',
+      '$dlg.ValidateNames = $false;',
+      '$dlg.CheckFileExists = $false;',
+      '$dlg.CheckPathExists = $true;',
+      '$dlg.FileName = "選擇此資料夾";',
+      'if ($env:YT22_INIT_DIR -and (Test-Path $env:YT22_INIT_DIR)) { $dlg.InitialDirectory = $env:YT22_INIT_DIR }',
+      'if ($dlg.ShowDialog($owner) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output (Split-Path -Parent $dlg.FileName) }',
+      '$owner.Close(); $owner.Dispose();'
     ].join(' ');
     return new Promise((resolve, reject) => {
       const child = spawn(
@@ -172,7 +180,13 @@ function createApp(options = {}) {
     if (typeof filePath !== 'string' || filePath.includes('"')) {
       throw new Error('檔案路徑包含不安全字元');
     }
-    const arg = action === 'reveal' ? `/select,"${filePath}"` : `"${filePath}"`;
+    let arg;
+    if (action === 'reveal') {
+      const hasAstralEmoji = /[\uD800-\uDBFF][\uDC00-\uDFFF]/.test(filePath);
+      arg = hasAstralEmoji ? `"${path.dirname(filePath)}"` : `/select,"${filePath}"`;
+    } else {
+      arg = `"${filePath}"`;
+    }
     const child = spawn('explorer.exe', [arg], {
       shell: false,
       windowsVerbatimArguments: true,
@@ -283,8 +297,9 @@ function createApp(options = {}) {
         return;
       }
 
-      if (req.method === 'GET' && pathname === '/shared/validation.js') {
-        const js = fs.readFileSync(path.join(sharedDir, 'validation.js'), 'utf8');
+      if (req.method === 'GET' && (pathname === '/shared/validation.js' || pathname === '/shared/s2t.js')) {
+        const jsFile = pathname === '/shared/s2t.js' ? 's2t.js' : 'validation.js';
+        const js = fs.readFileSync(path.join(sharedDir, jsFile), 'utf8');
         res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
         res.end(js);
         return;

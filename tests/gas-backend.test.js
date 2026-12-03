@@ -207,7 +207,7 @@ function createGasSandbox(overrides = {}) {
 
   vm.createContext(sandbox);
   const gasDir = path.resolve(__dirname, '..', 'gas');
-  for (const file of ['Security.gs', 'Storage.gs', 'Code.gs']) {
+  for (const file of ['S2T.gs', 'Security.gs', 'Storage.gs', 'Code.gs']) {
     const code = fs.readFileSync(path.join(gasDir, file), 'utf8');
     vm.runInContext(code, sandbox, { filename: file });
   }
@@ -375,13 +375,13 @@ test('GAS Storage formats timestamps in Asia/Taipei and honors custom categorize
 
   const added = sandbox.appendTaskLog(login.sessionToken, {
     url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-    title: '原本標題',
-    sanitizedFilename: '[韓語流行] 手動改名',
+    title: '热门歌曲精选',
+    sanitizedFilename: '[韩语流行] 热门歌曲精选',
     format: 'mp3',
     quality: '320',
     licenseCode: 'standard',
     status: 'synced_drive'
   });
-  assert.equal(added.sanitizedFilename, '[韓語流行] 手動改名.mp3');
+  assert.equal(added.sanitizedFilename, '[韓語流行] 熱門歌曲精選.mp3');
   assert.match(added.createdAt, /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
 });

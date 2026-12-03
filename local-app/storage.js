@@ -6,6 +6,7 @@ const path = require('path');
 const crypto = require('crypto');
 const {
   sanitizeFilename,
+  toTraditionalChinese,
   buildCategorizedFilename,
   formatTaipeiDateTime,
   sanitizeCsvCell
@@ -171,7 +172,7 @@ class LocalStorage {
     let cleanBase;
     if (customNameRaw) {
       const stripped = customNameRaw.replace(/\.(mp4|mp3)$/i, '');
-      cleanBase = sanitizeFilename(stripped, videoId);
+      cleanBase = sanitizeFilename(toTraditionalChinese(stripped), videoId);
     } else {
       cleanBase = buildCategorizedFilename(title, options.category || '', videoId);
     }
