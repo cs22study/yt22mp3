@@ -541,6 +541,9 @@
         if (boot.authorizedEmail) {
           userBadge.className = 'pill ok';
           userBadge.textContent = '白名單帳號：' + boot.userEmail;
+          if (!boot.passcodeConfigured) {
+            showMsg(loginBanner, 'info', '尚未設定雲端密碼：請先於 Apps Script 編輯器執行一次 bootstrapCloudEnvironment(...) 完成初始化。');
+          }
         } else {
           userBadge.className = 'pill danger';
           userBadge.textContent = '未授權帳號';

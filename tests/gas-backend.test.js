@@ -181,11 +181,16 @@ function createGasSandbox(overrides = {}) {
       fetch: () => ({ getResponseCode: () => 404, getContentText: () => '{}' })
     },
     HtmlService: {
-      XFrameOptionsMode: { DENY: 'DENY' },
+      XFrameOptionsMode: { DEFAULT: 'DEFAULT', ALLOWALL: 'ALLOWALL' },
       createTemplateFromFile: () => ({
         evaluate: () => ({
+          _mode: null,
           setTitle: function () { return this; },
-          setXFrameOptionsMode: function () { return this; },
+          setXFrameOptionsMode: function (mode) {
+            if (!mode) throw new Error('引數不能為空值：mode');
+            this._mode = mode;
+            return this;
+          },
           addMetaTag: function () { return this; }
         })
       })
@@ -347,4 +352,10 @@ test('GAS bootstrapCloudEnvironment locks Hub/Upload folders and Drive upload su
 
   sandbox.restoreDriveFile(login.sessionToken, uploaded.fileId);
   assert.equal(sandbox.listDriveAccessFiles(login.sessionToken, false).items.length, 1);
+});
+
+test('GAS doGet uses valid HtmlService.XFrameOptionsMode.DEFAULT', () => {
+  const { sandbox } = createGasSandbox();
+  const output = sandbox.doGet();
+  assert.equal(output._mode, 'DEFAULT');
 });

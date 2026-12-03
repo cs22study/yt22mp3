@@ -204,11 +204,19 @@ function getAuthorizedUser_() {
     return { authorized: true, email: activeEmail, error: '' };
   }
 
-  if (!activeEmail || allowedList.indexOf(activeEmail) === -1) {
+  if (!activeEmail) {
+    return {
+      authorized: false,
+      email: '',
+      error: '無法取得目前瀏覽器的 Google 帳號 Email（若同時登入多個 Google 帳號，請切換至單一帳號視窗，或將部署權限設為「只有我自己」）。'
+    };
+  }
+
+  if (allowedList.indexOf(activeEmail) === -1) {
     return {
       authorized: false,
       email: activeEmail,
-      error: '此 Google 帳號未在白名單授權清單內，已拒絕存取。'
+      error: '此 Google 帳號 (' + activeEmail + ') 未在白名單授權清單內，已拒絕存取。'
     };
   }
 

@@ -7,13 +7,14 @@
 | **Shared Core** | `shared/validation.js` | YouTube 網址白名單解析、原片名檔名清理、XSS 轉義、CSV 公式注入防護、CC 授權分類 | 已完成並通過測試 |
 | **Cloud Hub (GAS)** | `gas/Security.gs`, `gas/Storage.gs`, `gas/Code.gs`, `gas/Index.html`, `gas/appsscript.json`, `gas/.clasp.json.example` | Google 白名單帳號鎖定、加鹽 SHA-256 雲端密碼驗證、YouTube Data API v3 / oEmbed 檢查、Sheets 軟刪除、Drive CSV 備份、本機 Spoke 橋接 UI | 已完成並通過沙盒模擬測試 |
 | **Local Spoke** | `local-app/storage.js`, `local-app/media-engine.js`, `local-app/server.js`, `local-app/public/index.html` | 本機 `127.0.0.1:3456` 無廣告工作站、CSRF Token 保護、`yt-dlp`/`ffmpeg` 安全呼叫、本機 JSONL + UTF-8 BOM CSV 記錄檔、實體檔案軟刪除與復原 | 已完成並通過整合測試 |
-| **Automated Tests** | `tests/validation.test.js`, `tests/storage-and-server.test.js`, `tests/gas-backend.test.js` | 13 項自動化單元與整合測試（涵蓋資安防禦、檔名保留、軟刪除復原、HTTP API、Drive 存取區上傳與軟刪除、GAS vm 沙盒） | **13/13 全部通過** |
+| **Automated Tests** | `tests/validation.test.js`, `tests/storage-and-server.test.js`, `tests/gas-backend.test.js` | 14 項自動化單元與整合測試（含 `doGet` `XFrameOptionsMode.DEFAULT` 驗證、資安防禦、檔名保留、軟刪除復原、HTTP API、Drive 存取區上傳與軟刪除、GAS vm 沙盒） | **14/14 全部通過** |
 
 ## 2. 雲端與 GitHub 資源綁定清單
 
 - **GitHub Repository**：`https://github.com/cs22study/yt22mp3`（已合併 `LICENSE` 並推送 `main`）
 - **Cloud Hub 資料夾 (GAS 與資料庫試算表)**：`1tDRFvA7Jwwu14PE7HMet_BFWKQdQHmWD`
 - **Apps Script 專案 ID (clasp 已綁定並推送 5 檔)**：`1UwAYQYYIILX7jwrSS_Pg8wiB2U0XuKuL4DVVMYKNeKuVF8mcGg-0KA3I`
+- **已部署 Web App ID (@2)**：`AKfycbweQBnnjppvetqE5ixZCtuhjFRvkr86ot9vEOkFuAc2d0SR9fyIcIF9ySE33e-6Sxby`
 - **設備端上傳檔案存取區資料夾**：`1iU_XerS3G0Cr29nMV3YqyWaOifCS79Lg`
 
 ## 3. 實際測試執行結果
@@ -22,7 +23,7 @@
 ```powershell
 node --test tests/*.test.js
 ```
-結果：`tests 13 | pass 13 | fail 0`（不依賴外部網路與真實系統安裝，採用可控 Mock 驗證邏輯）。
+結果：`tests 14 | pass 14 | fail 0`（不依賴外部網路與真實系統安裝，採用可控 Mock 驗證邏輯）。
 
 ## 4. 使用者首次啟動與測試步驟
 
@@ -31,10 +32,7 @@ node --test tests/*.test.js
    ```powershell
    winget install yt-dlp.yt-dlp Gyan.FFmpeg
    ```
-2. 啟動本機 APP 伺服器：
-   ```powershell
-   node local-app/server.js
-   ```
+2. 雙擊專案根目錄的 `start-local.bat`（或執行 `node local-app/server.js`）即可啟動伺服器並開啟 `http://127.0.0.1:3456`。
 3. 瀏覽器開啟 `http://127.0.0.1:3456` 即可使用無廣告介面進行影片授權解析、MP4/MP3 下載（保留原片名）、檢視本機記錄檔 (`local-app/logs/yt22mp3-history.csv`) 與測試軟刪除/復原。
 
 ### 部署至 Google Apps Script (Cloud Hub)
